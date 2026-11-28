@@ -7,8 +7,9 @@ SOURCES            = LESSON_NOTES[GAME_ID] (the game's full notes) + YT_GAME[GAM
                      video) + their working files: videos/<channel>/digest_<GAME_ID>/<id>.md and <id>.verify.md, the
                      transcripts videos/<channel>/<id>.txt, .claude/ytg/<GAME_ID>_G*.js (the writers' files)
 OUTLINE_CHECKPOINT = yes  (stop after phase 3, show the outline to the user, wait for "go")
-AFTER_MERGE        = remove GAME_ID's per-video YouTube Notes page (its button, view entry and YT_GAME data);
-                     everything it taught lives in the new textbook. Set to "keep" to leave that page in place.
+OUTPUT             = a third page, "Combined Notes · N chapters", beside "Open the full notes" and "YouTube Notes" on
+                     the lesson card. The full notes and the YouTube Notes stay exactly as they are (28 Nov 2026, user:
+                     "show up separately in the details section, YouTube Notes & Full Notes. Add Combined Notes").
 SCOPE              = this game's notes only. No level, item key, grading rule, generator or saved datum changes.
 COST GUIDE         = about $80–150 of Opus for a game of ~140 videos; if it heads for far more, stop and say why.
 ---
@@ -18,7 +19,7 @@ GAME_NAME has two bodies of teaching: the full notes (the app's own textbook) an
 section per video, from two teachers whose videos repeat, overlap and contradict each other, and are fragments of a
 subject rather than a course). Turn them into ONE university-level textbook for a guitarist: organised by subject, not
 by video; every idea taught once, in its best form, at the point in the course where the student is ready for it;
-nothing that matters for playing lost; nothing padded. It replaces the game's full notes (LESSON_NOTES[GAME_ID]). The
+nothing that matters for playing lost; nothing padded. It is a third page of its own (COMBINED_NOTES[GAME_ID], "Combined Notes" on the lesson card); the full notes and the YouTube Notes stay as they are. The
 planning is the heart of this job: think like the author of a course book who has read every source, before anyone
 writes a sentence.
 
@@ -124,33 +125,31 @@ reconstruction still tagged; nothing taught from an "unclear" unit. (e) A final 
 rendered text as a student would. The lead fixes everything found.
 
 Phase 7: install and clean up.
-- Replace LESSON_NOTES[GAME_ID] with the new book (keep its helpers that are still used; remove the rest). The lesson
-  card's button shows the new chapter count.
-- AFTER_MERGE: if "remove": delete YT_GAME[GAME_ID] (its entries block, ORDER, parts), its button condition, and every
-  helper used only by it; keep the shared YouTube Notes code if another game still uses it (Scale Runner does); keep
-  the digests and verify files (git-ignored) as the research trail.
-- Highlights (never drop data): STORE.hl[GAME_ID] and STORE.hl['yt:'+GAME_ID] are found by chapter index and their
-  own words. Write a one-off migration (flag in STORE, run once, a no-op the second time) that re-anchors each highlight
-  to the new chapter that holds its exact text; a highlight whose text no longer exists stays stored, is not drawn, and
-  is listed in the report. Test it on the store copy.
-- Remove what the merge made dead: unused CSS, sweep checks that tested the removed page (replace them with checks of
-  the new book), scratch files under .claude/merge older than the final versions.
-- Update the sweep's notes checks for this game (the existing block for its full notes: In the games lines, titles,
-  no maj7, comparison rows…) so they test the new book, and add: every item has src; every src video exists; no forward
-  reference to an undefined term (from the phase 6 script); NF.err empty. Prove two checks by breaking the data once.
+- Data: COMBINED_NOTES[GAME_ID] = [{h, p:[items each with src]}…] (LESSON_NOTES form), in its own block
+  /*CMB_BEGIN*/ … /*CMB_END*/ placed after the YouTube Notes block (it may use their helpers). Helpers it needs live
+  inside its own closure.
+- View: 'combnotes' drawn like vNotes (reuse noteItem, the notes CSS, the chapter list, notesec), header "Combined
+  Notes · GAME_NAME", one line on how it is ordered; the highlighter works there under STORE.hl['cb:'+GAME_ID]
+  (extend hlKey). Button on the lesson card, in the same row style, after "YouTube Notes": "Combined Notes · N chapters",
+  shown only for games that have combined notes. LESSON_NOTES[GAME_ID] and YT_GAME[GAME_ID] are not touched, so the
+  user's highlights on those pages stay where they are; nothing to migrate.
+- Remove what the build made dead: scratch files under .claude/merge older than the final versions.
+- Sweep: a block /*CMBSW_BEGIN*/ … /*CMBSW_END*/: the book renders; every item has src; every src video exists in
+  _list.tsv; no forward reference to an undefined term (from the phase 6 script); no maj7, lower-case numerals, em
+  dashes, clock times; every neck titled; the In the games lines name real levels; NF.err empty; only the intended
+  games have combined notes. Prove two checks by breaking the data once. pages_check renders the new page.
 
 Phase 8: checks and publish. Headless and muted always. node tests/extract.js && node --check tests/fw.js && node
-tests/sweep.js → bad 0, twice; .venv/bin/python tests/pages_check.py → all ok; render the notes page at 1440 and 1000 px
+tests/sweep.js → bad 0, twice; .venv/bin/python tests/pages_check.py → all ok; render the Combined Notes page at 1440 and 1000 px
 (tests/arp_notes_shots.py GAME_ID) and look at every figure; python3 build.py. Then a CLAUDE.md section "<GAME_NAME>:
 one textbook from the notes and the lessons" (date, outline, where the code is, decisions, what was cut or moved and
-why, conflicts and how they were resolved, the highlight migration's numbers, what was not verified), replacing the
-older sections that describe what no longer exists (say so in one line where they were). IDEAS.md: the new-level ideas
+why, conflicts and how they were resolved, what was not verified), . IDEAS.md: the new-level ideas
 from point 6 of section 2, and anything discussed and not built. Commit and push; confirm the live build
 (curl -s https://ealkan23.github.io/fretwise/ | grep -o "const BUILD='[^']*'").
 
 ## 5. Report to the user
 Plain and short: the outline (parts and chapters) and why it is ordered so; length before and after (words, chapters,
 figures); how much was merged, cut and moved to other games' notes; the conflicts between sources and how they were
-handled; the highlights kept, re-anchored or orphaned; what was not checked (nothing played on a guitar); cost.
+handled; what was not checked (nothing played on a guitar); cost.
 
 For another game later: change the settings lines (GAME_ID, GAME_NAME, the writers' file pattern) and scale the cost.

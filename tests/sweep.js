@@ -2268,6 +2268,30 @@ GAMES.forEach(x=>x.levels.forEach((lv,i)=>{if(!lv.c)return;const c=lv.c,M=c.mete
   console.log('scale lessons checked: phase D');}
 }
 /*SLB_END*/
+/*CMBSW_BEGIN*/
+ /* Combined Notes (28 Nov 2026): one book from a game's full notes and its YouTube Notes. Only Scale Runner has one. Every chapter renders, titles are unique,
+    every item names its sources (the full notes, or a video of the game's YouTube Notes with a time inside it), a pointer to another chapter names an earlier one,
+    every chapter ends with an "In the games" line, no maj7, em dash, lower-case numeral, clock time or broken value, every neck titled, NF.err empty, every lesson used */
+ {const cb=m=>{bad++;console.log('CMB',m);};NF.err.length=0;let nch=0,nit=0,figs=0;
+  Object.entries(COMBINED_NOTES).forEach(([gid,B])=>{if(gid!=='scales')cb('combined notes on a game that should have none: '+gid);if(!GBY[gid])cb('no game '+gid);
+   const Y=YT_GAME[gid],E={};(Y?Y.entries:[]).forEach(e=>E[e.vid]=e);const used=new Set(),T=B.chapters.map(c=>c.h);
+   if(!B.chapters.length)cb(gid+': no chapters');if(new Set(T).size!==T.length)cb(gid+': two chapters with one title');if(!B.order||B.order.indexOf('CMB_ORDER')>=0)cb(gid+': no order line');(B.parts||[]).forEach((p,k,A)=>{if(!p.h||!(p.from>=1&&p.from<=B.chapters.length)||(k&&p.from<=A[k-1].from))cb(gid+': part '+p.h);});if(B.parts&&B.parts.length&&B.parts[0].from!==1)cb(gid+': the first chapter has no part');
+   B.chapters.forEach((ch,i)=>{nch++;const w='cmb '+gid+' '+(i+1)+': ';if(!ch.h||!ch.p||!ch.p.length)cb(w+'empty');
+    ch.p.forEach((it,j)=>{nit++;if(!it||typeof it!=='object'||Array.isArray(it)){cb(w+'item '+j+' is not an object');return;}
+     if(!Array.isArray(it.src)||!it.src.length)cb(w+'item '+j+' has no source');
+     (it.src||[]).forEach(r=>{if(r==='notes')return;if(!Array.isArray(r)||!E[r[0]]){cb(w+'item '+j+' source '+JSON.stringify(r));return;}used.add(r[0]);if(r.length>1&&!(Number.isInteger(r[1])&&r[1]>=0&&r[1]<E[r[0]].len))cb(w+'item '+j+' time '+r[1]+' outside '+r[0]);});});
+    let h='';try{h=ch.p.map(noteItem).join('');}catch(err){cb(w+'render '+err.message);}
+    const txt=h.replace(/<svg[\\s\\S]*?<\\/svg>/g,' ').replace(/<[^>]+>/g,' ');
+    if(/maj7/.test(txt))cb(w+'maj7');if(/—/.test(h))cb(w+'em dash');if(/\\b(ii|iii|iv|vi|vii)(m7|7)?\\b/.test(txt))cb(w+'lower-case numeral');
+    if(/\\b\\d{1,2}:\\d\\d\\b/.test(txt))cb(w+'a clock time');if(/undefined|NaN|nf-err/.test(h.replace(/aria-label="[^"]*"/g,'')))cb(w+'broken value');
+    if(txt.indexOf('In the games')<0)cb(w+'no In the games line');
+    const txp=h.replace(/<p><b>In the games<\\/b>[\\s\\S]*?<\\/p>/g,' ');T.forEach((t,k)=>{if(k>i&&txp.indexOf('“'+t+'”')>=0)cb(w+'points forward to '+(k+1)+' '+t);});
+    const nk=(h.match(/<svg class="nfneck"/g)||[]).length,nt=(h.match(/<svg class="nfneck"[^>]*><text class="nn-title"/g)||[]).length;if(nk!==nt)cb(w+(nk-nt)+' neck diagram(s) without a title');figs+=(h.match(/<figure class="nfig"/g)||[]).length;});
+   if(Y)Y.entries.forEach(e=>{if(!used.has(e.vid))cb(gid+': lesson '+e.vid+' is used nowhere');});
+   CMB_HTML[gid]=null;let b='';try{b=cmbBody(gid);}catch(err){cb(gid+': page '+err.message);}if(!/From the lessons/.test(b))cb(gid+': the page lists no lessons');
+   if(/\\b\\d{1,2}:\\d\\d\\b/.test(b.replace(/<svg[\\s\\S]*?<\\/svg>/g,' ').replace(/<[^>]+>/g,' ')))cb(gid+': a clock time on the page');});
+  if(NF.err.length)cb('figure faults: '+NF.err.slice(0,5).join(' | '));console.log('combined notes',Object.keys(COMBINED_NOTES).length,'chapters',nch,'items',nit,'figures',figs);}
+/*CMBSW_END*/
 console.log('checked',cnt,'play-converted',conv,'bad',bad,'games',GAMES.length);
 if(bad)process.exit(1);
 `);

@@ -310,6 +310,17 @@ GAMES.forEach(x=>x.levels.forEach((lv,i)=>{if(!lv.c)return;const c=lv.c,M=c.mete
  if(got.join(' ')!=='press:6:90:1000 press:3:127:1200 release:6:0:1100')pb('padPress/padRelease route '+got.join(' '));if(!STORE.pads.seen)pb('a press marks the pads as seen');
  if(VEL.acc!==25||VEL.ghost!==45||VEL.loud!==85||VEL.even!==20)pb('VEL');STORE.pads=sv;}
 /*PADSW_END*/
+/*PADC_BEGIN*/
+/* phase C: the input mapping (keys until a pad has been pressed, then pads; an explicit choice wins), every tap game two inputs, Two Hands too; the accent measure in velocity; the on-time window */
+{const pc=m=>{bad++;console.log('PADS C',m);};const sv=STORE.pads;
+ GAMES.filter(x=>x.tap).forEach(x=>{if(!dualMode(x.id))pc('two inputs '+x.id);const g=G(x.id),o=g.opts;g.opts={};STORE.pads={};if(guitarMode(x.id))pc('keys before any pad '+x.id);
+   STORE.pads={seen:true};if(!guitarMode(x.id))pc('pads once seen '+x.id);g.opts={tapMic:false};if(guitarMode(x.id))pc('an explicit Keys wins '+x.id);g.opts=o;});
+ STORE.pads=sv;
+ const hs=[];for(let i=0;i<16;i++)hs.push({acc:i%4===0,lv:i%4===0?110:70});const a=accentDb(hs);if(a!==40)pc('accent measure '+a);
+ if(accentDb(hs.slice(0,8))!==null)pc('accent measure needs four of each');
+ if(PAD_ON!==80)pc('PAD_ON');
+ GAMES.forEach(x=>x.levels.forEach((lv,i)=>{if(lv.c&&(lv.c.acc||lv.c.accRead)&&!lv.g.every(gen=>{const q=gen();return q.mic;}))pc('accent level not pads only '+x.id+' '+(i+1));}));}
+/*PADC_END*/
 console.log('checked',cnt,'play-converted',conv,'bad',bad,'games',GAMES.length);
 if(bad)process.exit(1);
 

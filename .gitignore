@@ -11,3 +11,7 @@ backups/
 .claude/
 videos/
 .preview/
+rythmic/material/
+rythmic/tests/out/
+rythmic/tests/rw.js
+rythmic/dist/

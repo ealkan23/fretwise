@@ -20,7 +20,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: mkdir _site && cp src/fretwise.html _site/index.html && cp -r piano _site/piano && cp -r vendor _site/vendor && cp -r art _site/art
-      - run: sed -i "s/const BUILD='dev'/const BUILD='${GITHUB_SHA::7}'/" _site/index.html && grep -c "const BUILD='${GITHUB_SHA::7}'" _site/index.html
+      # Rythmic (rythmic/, its own app): its page, art and piano at /fretwise/rythmic/. Nothing else of rythmic/ is published.
+      - run: mkdir -p _site/rythmic && cp rythmic/index.html _site/rythmic/index.html && cp -r rythmic/art _site/rythmic/art && cp -r rythmic/piano _site/rythmic/piano
+      - run: for f in _site/index.html _site/rythmic/index.html; do sed -i "s/const BUILD='dev'/const BUILD='${GITHUB_SHA::7}'/" $f && grep -c "const BUILD='${GITHUB_SHA::7}'" $f; done
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

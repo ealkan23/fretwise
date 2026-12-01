@@ -483,11 +483,20 @@ mark.hl{color:inherit;border-radius:2px;padding:1px 0;cursor:pointer;-webkit-box
 html.srpage #cin{position:fixed;top:84px;left:50%;transform:translateX(-50%);z-index:60;margin:0;padding:8px 14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
 
 .spr.gspr{image-rendering:auto;filter:drop-shadow(0 6px 12px rgba(0,0,0,.6))}.nsec.ytg h3 a{color:inherit;text-decoration:none}.nsec.ytg h3 a:hover{text-decoration:underline}
+.padgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:640px}
+.padcell{aspect-ratio:1.35;border-radius:10px;border:2px solid var(--line);background:var(--sunk);color:var(--fg);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;cursor:pointer;font:inherit;padding:6px;transition:background .08s,transform .08s}
+.padcell b{font-size:15px}.padcell small{font-size:11px;color:var(--muted);text-align:center}
+.padcell.h-L{border-left-color:#7fa6e8}.padcell.h-R{border-right-color:#e8736a}
+.padcell.v-K{background:#3a2a24}.padcell.v-S,.padcell.v-P{background:#2c2f3d}.padcell.v-C,.padcell.v-O{background:#2a3a30}.padcell.v-D,.padcell.v-X{background:#3a3524}
+.padcell.hit{background:var(--brass)!important;color:#17131f;transform:scale(.96)}.padcell.hit small{color:#17131f}.padcell.learn{outline:3px dashed var(--brass);outline-offset:2px}
+.padtab{border-collapse:collapse;width:100%;font-size:13.5px}.padtab th,.padtab td{text-align:left;padding:4px 10px;border-bottom:1px solid var(--line)}.padtab tr.on td{background:var(--brass-soft)}
+svg.padvel{width:100%;max-width:640px;height:auto;background:var(--sunk);border-radius:8px}svg.padvel rect{fill:var(--brass)}.pvl{stroke:var(--muted);stroke-dasharray:4 4}.pvt{fill:var(--muted);font-size:10px}
+b.ok{color:var(--good)}b.bad{color:var(--bad)}
 </style>
 
 <header class="top"><div class="wrap">
   <button class="brand" data-act="home">Ryth<span>mic</span></button>
-  <nav class="topnav" aria-label="Pages"><button data-act="home" id="nav-games">Games</button><button data-act="path" id="nav-path">Goals</button><button data-act="metro" id="nav-metro">Metronome</button></nav>
+  <nav class="topnav" aria-label="Pages"><button data-act="home" id="nav-games">Games</button><button data-act="path" id="nav-path">Goals</button><button data-act="metro" id="nav-metro">Metronome</button><button data-act="pads" id="nav-pads">Pads</button></nav>
   <div class="sync" id="sync"><i></i><span>Saved in this browser</span></div>
 </div></header>
 <main class="wrap" id="app"></main>
@@ -614,7 +623,7 @@ const Piano=(()=>{
   const NAMES=['C2','Ds2','Fs2','A2','C3','Ds3','Fs3','A3','C4','Ds4','Fs4','A4','C5','Ds5','Fs5','A5','C6','Ds6','Fs6','A6','C7'];
   const PCM={C:0,Ds:3,Fs:6,A:9};const nameMidi=n=>12*(parseInt(n.slice(-1))+1)+PCM[n.slice(0,-1)];
   let ctx=null,master=null,bufs={},loading=null,endAt=0,live=new Set(),srcOf=n=>(window.PIANO_DATA&&window.PIANO_DATA[n])||('piano/'+n+'.mp3'),onReady=[];
-  function ac(){if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();master=ctx.createGain();master.gain.value=0.9;
+  function ac(){if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)(typeof audioOpts==='function'?audioOpts():undefined);   /* Rythmic: the latency hint and rate chosen on the Pads page */master=ctx.createGain();master.gain.value=0.9;
       const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=7000;lp.Q.value=0.5;master.connect(lp).connect(ctx.destination);}
     if(ctx.state==='suspended')ctx.resume().catch(()=>{});return ctx;}
   function load(){if(loading)return loading;const c=ac();
@@ -3304,7 +3313,107 @@ function budMistake(q){const t=String(q.answerText||(typeof q.answer==='string'|
 
 
 
+/*PAD_BEGIN*//* ============ THE PADS (2 Dec 2026, brief rythmic/docs/brief-framework.md, phase B): Web MIDI in, a note-to-pad map, the layout, the kit, the audio settings ============
+   One entry point for a press and a release, used by real MIDI and by the tests: padPress(pad, vel, t) and padRelease(pad, t).
+   pad 1 to 16 (pad 1 bottom left, pad 16 top right, rows of four: the MK3's own numbering), vel 1 to 127, t on the clock of performance.now()
+   (a MIDI event's timeStamp is on that clock: the time the device's message arrived, not the time the handler ran). */
+/* the layout: the only place it is defined; provisional until the user has tried it. PAD_LAYOUT[pad-1] = the voice of that pad. The hand of a pad is its column: 1 and 2 left, 3 and 4 right. */
+const PAD_LAYOUT=['A','K','K','B', 'C','S','S','C', 'O','P','R','O', 'X','T1','T2','D'];
+const PAD_VOICE={K:'Kick',S:'Snare',C:'Closed hat',O:'Open hat',P:'Clap',R:'Rim',A:'Shaker',B:'Cowbell',X:'Crash',T1:'Tom high',T2:'Tom low',D:'Ride'};
+const padCol=p=>(p-1)%4+1,padRow=p=>Math.floor((p-1)/4)+1,padHand=p=>padCol(p)<=2?'L':'R',padVoice=p=>PAD_LAYOUT[p-1];
+const padsOfVoice=v=>PAD_LAYOUT.map((x,i)=>x===v?i+1:0).filter(Boolean);
+/* the keys that stand in for the pads (rows bottom to top): z x c v = 1–4, a s d f = 5–8, q w e r = 9–12, 1 2 3 4 = 13–16; Shift = soft (velocity 40) */
+const PAD_KEYS={z:1,x:2,c:3,v:4,a:5,s:6,d:7,f:8,q:9,w:10,e:11,r:12,'1':13,'2':14,'3':15,'4':16};
+const PAD_KEYCODE={KeyZ:1,KeyX:2,KeyC:3,KeyV:4,KeyA:5,KeyS:6,KeyD:7,KeyF:8,KeyQ:9,KeyW:10,KeyE:11,KeyR:12,Digit1:13,Digit2:14,Digit3:15,Digit4:16};
+/* velocity: constants for the accent levels and the evenness of hand to hand. Provisional: to be set on the user's own playing. */
+const VEL={acc:25,ghost:45,loud:85,even:20};
+function padStore(){const p=STORE.pads||(STORE.pads={});if(!p.map){p.map={};for(let i=0;i<16;i++)p.map[36+i]=i+1;}return p;}   /* default: notes 36 to 51 are pads 1 to 16 */
+const PADS={state:'idle',err:'',access:null,ins:[],outs:[],hits:[],vels:[],flash:{},learn:0,learnNotes:[],route:null,keysOn:false,act:{hint:(STORE.audio||{}).hint===0?0:'interactive',rate:(STORE.audio||{}).rate||0}};   /* act: the audio setting this page load runs with */
+/* the audio settings: the app's one audio context is made with them (Piano.ac); a change applies at the next page load */
+function audioOpts(){const a=(typeof STORE!=='undefined'&&STORE.audio)||{},o={latencyHint:a.hint===0?0:'interactive'};if(a.rate)o.sampleRate=a.rate;return o;}
+function padInit(){if(PADS.state!=='idle')return PADS.p||Promise.resolve();   /* asked once a page load: a refusal is said on the Pads page, not asked again */
+  if(!navigator.requestMIDIAccess){PADS.state='none';PADS.err=window.isSecureContext?'This browser has no Web MIDI. Use Chrome or Edge.':'Web MIDI needs a secure page (https or localhost).';return Promise.resolve();}
+  PADS.state='asking';PADS.p=navigator.requestMIDIAccess({sysex:false}).then(acc=>{PADS.access=acc;PADS.state='ready';padPorts();acc.onstatechange=()=>{padPorts();if(view.name==='pads')render();};if(view.name==='pads')render();},
+    e=>{PADS.state='denied';PADS.err='MIDI was not allowed: '+(e&&e.message||e);if(view.name==='pads')render();});return PADS.p;}
+/* every input is listened to; a device unplugged and plugged in again is picked up by onstatechange */
+function padPorts(){const acc=PADS.access;if(!acc)return;PADS.ins=[...acc.inputs.values()];PADS.outs=[...acc.outputs.values()];PADS.ins.forEach(i=>{i.onmidimessage=padMsg;});}
+function padMsg(e){const d=e.data;if(!d||d.length<3)return;const st=d[0]&0xf0,note=d[1],vel=d[2],t=e.timeStamp||performance.now();
+  if(st!==0x90&&st!==0x80)return;const on=st===0x90&&vel>0;   /* a note-on with velocity 0 is a release */
+  if(on&&PADS.learn){padLearnNote(note);return;}const pad=padStore().map[note];
+  if(!pad){if(on)padLog(note,null,vel,t);padPaint();return;}if(on)padPress(pad,vel,t,note);else padRelease(pad,t);}
+function padLog(note,pad,vel,t){PADS.hits.unshift({note,pad,vel,lag:Math.round((performance.now()-t)*10)/10,t});if(PADS.hits.length>40)PADS.hits.pop();}
+function padLearnNote(note){const m=padStore().map,p=PADS.learn;Object.keys(m).forEach(k=>{if(m[k]===p)delete m[k];});m[note]=p;PADS.learnNotes.push(note);PADS.learn=p<16?p+1:0;saveLocal();if(view.name==='pads')render();}
+function padPress(pad,vel,t,note){if(!(pad>=1&&pad<=16))return;vel=Math.max(1,Math.min(127,vel|0));t=t==null?performance.now():t;const P=padStore();
+  if(note==null){const m=P.map;note=+(Object.keys(m).find(k=>m[k]===pad)||NaN);}padLog(isNaN(note)?'key':note,pad,vel,t);
+  if(!P.seen){P.seen=true;saveLocal();}   /* the default input becomes the pads once a pad has ever been pressed */
+  PADS.vels.push(vel);if(PADS.vels.length>32)PADS.vels.shift();PADS.flash[pad]=performance.now();
+  if(padSoundOn())padSound(pad,vel);if(PADS.route)PADS.route('press',pad,vel,t);padPaint();}
+function padRelease(pad,t){if(!(pad>=1&&pad<=16))return;t=t==null?performance.now():t;if(PADS.route)PADS.route('release',pad,0,t);}
+function padSoundOn(){return !(STORE.pads&&STORE.pads.mute);}
+/* the Pads page redraws only its live parts (a full render would lose a held learn state or the scroll) */
+function padPaint(){if(view.name!=='pads')return;const h=document.getElementById('padhits');if(h)h.innerHTML=padHitsHTML();const v=document.getElementById('padvel');if(v)v.innerHTML=padVelHTML();
+  document.querySelectorAll('.padcell').forEach(el=>{const p=+el.dataset.p,f=PADS.flash[p];el.classList.toggle('hit',!!f&&performance.now()-f<160);});clearTimeout(PADS.ft);PADS.ft=setTimeout(()=>document.querySelectorAll('.padcell.hit').forEach(el=>el.classList.remove('hit')),170);}
+/* the computer keys as pads: only on the Pads page and inside a session that takes pads (PADS.keysOn) */
+function padKeyDown(e){if(e.metaKey||e.ctrlKey||e.altKey)return false;const p=PAD_KEYCODE[e.code];if(!p)return false;e.preventDefault();if(e.repeat)return true;padPress(p,e.shiftKey?40:100,performance.now());return true;}
+function padKeyUp(e){const p=PAD_KEYCODE[e.code];if(!p)return false;padRelease(p,performance.now());return true;}
+/* ---- the kit: twelve voices rendered once into buffers from the Metronome's synthesised drums (metDrum), played at once on a press ---- */
+const KIT_INST={K:'kick',S:'snare',C:'hatc',O:'hato',P:'clap',R:'rim',A:'shaker',B:'cowbell',X:'crash',T1:'tom1',T2:'tom2',D:'ride'};
+const KIT_LEN={O:0.8,X:1.6,D:1.0,T1:0.6,T2:0.7};
+const KITS={m1:{n:'Synthesised kit',buf:null,p:null}};   /* one kit in this build; another can be added beside it */
+function kitLoad(id='m1'){const K=KITS[id];if(K.buf)return Promise.resolve(K.buf);if(K.p)return K.p;const sr=Piano.ac().sampleRate,OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+  K.p=Promise.all(Object.keys(KIT_INST).map(v=>{const n=Math.ceil(sr*(KIT_LEN[v]||0.45)),c=new OAC(1,n,sr),out=c.createGain();out.connect(c.destination);metDrum(KIT_INST[v],0.002,1,1,c,out);return c.startRendering().then(b=>[v,b]);}))
+    .then(r=>{K.buf=Object.fromEntries(r);return K.buf;});return K.p;}
+const KIT_RING={};   /* the open hat still ringing: a closed hat cuts it */
+function padSound(pad,vel,kit='m1'){const v=padVoice(pad),K=KITS[kit];if(!K.buf){kitLoad(kit);return false;}const c=Piano.ac();if(c.state==='suspended')c.resume();
+  const s=c.createBufferSource(),g=c.createGain();s.buffer=K.buf[v];g.gain.value=Math.pow(vel/127,1.6)*1.1;s.connect(g).connect(c.destination);
+  if(v==='C'&&KIT_RING.O){try{KIT_RING.O.g.gain.setTargetAtTime(0,c.currentTime,0.01);KIT_RING.O.s.stop(c.currentTime+0.06);}catch(e){}KIT_RING.O=null;}
+  if(v==='O')KIT_RING.O={s,g};s.start();return true;}
+/* ---- the delay table: each setting measured on a temporary context that has played half a second of silence ---- */
+const PAD_SETS=[{hint:'interactive',rate:0},{hint:0,rate:0},{hint:'interactive',rate:48000},{hint:0,rate:48000}];
+async function padMeasure(){const out=[];for(const z of PAD_SETS){const o={latencyHint:z.hint};if(z.rate)o.sampleRate=z.rate;let r={...z};
+    try{const c=new (window.AudioContext||window.webkitAudioContext)(o);const b=c.createBuffer(1,Math.round(c.sampleRate/2),c.sampleRate),s=c.createBufferSource();s.buffer=b;s.connect(c.destination);s.start();if(c.state==='suspended')await c.resume().catch(()=>{});
+      await new Promise(ok=>setTimeout(ok,650));r.sr=c.sampleRate;r.base=Math.round((c.baseLatency||0)*10000)/10;r.outl=Math.round((c.outputLatency||0)*10000)/10;r.run=c.state;await c.close();}catch(e){r.err=String(e&&e.message||e);}out.push(r);}
+  PADS.delay=out;if(view.name==='pads')render();return out;}
+/* ---- pad lights, a test only: a note-on, then a note-off, for the chosen pad's note on the chosen output ---- */
+function padLight(outId,pad){const o=PADS.outs.find(x=>x.id===outId)||PADS.outs[0];if(!o)return false;const m=padStore().map,note=+(Object.keys(m).find(k=>m[k]===pad)||35+pad);
+  o.send([0x90,note,127]);o.send([0x80,note,0],performance.now()+600);return note;}
+/*PAD_END*/
 /* ============ VIEWS ============ */
+/* ============ THE PADS PAGE (phase B): the page to open first when the device arrives ============ */
+const padMed=a=>{if(!a.length)return null;const b=a.slice().sort((x,y)=>x-y);return b[Math.floor(b.length/2)];};
+function padHitsHTML(){const H=PADS.hits.slice(0,12);if(!H.length)return '<p class="muted">No hit yet. Press a pad (or a key: z x c v, a s d f, q w e r, 1 2 3 4).</p>';
+  return `<table class="padtab"><tr><th>Note</th><th>Pad</th><th>Voice</th><th>Velocity</th><th>Lag</th></tr>${H.map(h=>`<tr><td>${h.note}</td><td>${h.pad||'not mapped'}</td><td>${h.pad?PAD_VOICE[padVoice(h.pad)]:''}</td><td>${h.vel}</td><td>${h.lag} ms</td></tr>`).join('')}</table>`;}
+function padVelHTML(){const V=PADS.vels;if(!V.length)return '<p class="muted">The velocities of your last 32 hits appear here.</p>';const W=520,H=110,bw=W/32,y=v=>H-v/127*H;
+  const lines=[['ghost',VEL.ghost],['loud',VEL.loud]].map(([n,v])=>`<line x1="0" x2="${W}" y1="${y(v)}" y2="${y(v)}" class="pvl"/><text x="${W-2}" y="${y(v)-3}" text-anchor="end" class="pvt">${n} ${v}</text>`).join('');
+  return `<svg class="padvel" viewBox="0 0 ${W} ${H+4}" role="img" aria-label="velocities of the last hits">${V.map((v,i)=>`<rect x="${i*bw+1}" y="${y(v)}" width="${bw-2}" height="${H-y(v)}" rx="1.5"/>`).join('')}${lines}</svg>
+   <p class="note">Lowest <b>${Math.min(...V)}</b> · median <b>${padMed(V)}</b> · highest <b>${Math.max(...V)}</b> · ${V.length} hits. The thresholds the games use (provisional, to be set on your playing): soft (ghost) under ${VEL.ghost}, loud from ${VEL.loud}; an accent must be ${VEL.acc} louder on average than the other hits; even hits stay within ${VEL.even} of their median.</p>`;}
+function padGridHTML(){const keyOf=p=>Object.keys(PAD_KEYS).find(k=>PAD_KEYS[k]===p);let h='';for(let r=4;r>=1;r--)for(let c=1;c<=4;c++){const p=(r-1)*4+c,v=padVoice(p),lr=PADS.learn===p;
+    h+=`<button class="padcell v-${v} h-${padHand(p)}${lr?' learn':''}" data-act="padcell" data-p="${p}"><b>${PAD_VOICE[v]}</b><small>pad ${p} · key ${keyOf(p).toUpperCase()} · ${padHand(p)==='L'?'left':'right'} hand</small></button>`;}
+  return `<div class="padgrid">${h}</div>`;}
+function vPads(){padInit();kitLoad();const A=STORE.audio||{},same=(s,z)=>(s.hint===0?0:'interactive')===(z.hint===0?0:'interactive')&&(s.rate||0)===(z.rate||0),cur=s=>same(s,PADS.act),chosen=s=>same(s,A)&&!same(s,PADS.act),D=PADS.delay;
+  const st=PADS.state==='ready'?(PADS.ins.length?`<b class="ok">MIDI is on.</b> ${PADS.ins.length} input${PADS.ins.length>1?'s':''}.`:'<b>MIDI is on, but no input is connected.</b> Plug in the controller; it appears here by itself.'):PADS.state==='asking'?'Asking the browser for MIDI…':PADS.state==='idle'?'':`<b class="bad">${esc(PADS.err)}</b>`;
+  const sink=typeof AudioContext!=='undefined'&&'setSinkId' in AudioContext.prototype;
+  return `<div class="head"><div><div class="eyebrow">Pads</div><h1>Your pads</h1><p class="lead">Connect the controller, check every pad, measure the delay, and set the sound. Nothing here is graded.</p></div></div>
+  <section class="section"><h3>1 · Connection</h3><div class="panel">
+    <p>Secure page: <b>${window.isSecureContext?'yes':'no'}</b> · Web MIDI in this browser: <b>${navigator.requestMIDIAccess?'yes':'no'}</b></p><p>${st}</p>
+    ${PADS.state==='ready'?`<p class="note">Inputs: ${PADS.ins.map(i=>esc(i.name||i.id)).join(', ')||'none'} · Outputs: ${PADS.outs.map(o=>esc(o.name||o.id)).join(', ')||'none'}</p>`:''}
+    <p class="note"><b>Putting the Maschine MK3 into MIDI mode</b> (from Native Instruments' manual; confirm on your device): press <b>SHIFT + CHANNEL (MIDI)</b>, at the top left of the controller; the controller enters MIDI mode. In MIDI mode it works independently of the Maschine software. What the pads send is set by the MIDI template chosen in NI's Controller Editor software. The manual does not say here how to leave MIDI mode. If the pads send other notes than 36 to 51, use <b>Learn the pads</b> below.</p></div></section>
+  <section class="section"><h3>2 · Last hits</h3><div class="panel" id="padhits">${padHitsHTML()}</div><p class="note">Lag = the time from the moment the hit's message reached the computer to the moment this page handled it.</p></section>
+  <section class="section"><h3>3 · The layout</h3><div class="panel">${padGridHTML()}
+    <div class="row" style="margin-top:12px;gap:10px;flex-wrap:wrap">${PADS.learn?`<span class="status live">Press <b>pad ${PADS.learn}</b> (${PAD_VOICE[padVoice(PADS.learn)]}, row ${padRow(PADS.learn)} from the bottom, column ${padCol(PADS.learn)})</span><button class="btn small ghost" data-act="padlearnstop">Stop</button>`:`<button class="btn small" data-act="padlearn">Learn the pads</button>`}
+    <button class="btn small ghost" data-act="padreset">Notes 36 to 51 again</button><label class="check"><input type="checkbox" data-act="padmute" ${padSoundOn()?'checked':''}> Pads make sound</label></div>
+    <p class="note">Learn asks for pad 1 to pad 16 in turn (pad 1 bottom left, pad 16 top right) and keeps the note each one sends. A voice may sit on two pads; either counts for it. Columns 1 and 2 are the left hand, 3 and 4 the right. The layout is provisional until you have tried it.${PADS.learnNotes.length?` Learned so far: ${PADS.learnNotes.join(' ')}.`:''}</p></div></section>
+  <section class="section"><h3>4 · Delay</h3><div class="panel">
+    ${D?`<table class="padtab"><tr><th>Latency hint</th><th>Sample rate</th><th>Base delay</th><th>Output delay</th><th></th></tr>${D.map((z,i)=>`<tr class="${cur(z)?'on':''}"><td>${z.hint===0?'0 (smallest)':'interactive'}</td><td>${z.err?'':z.sr+' Hz'}${z.rate?'':' (default)'}</td><td>${z.err?'':z.base+' ms'}</td><td>${z.err?esc(z.err):z.outl+' ms'}</td><td>${cur(z)?'<b>in use</b>':chosen(z)?'<b>chosen: reload the page</b>':`<button class="btn small" data-act="padset" data-i="${i}">Use this</button>`}</td></tr>`).join('')}</table>`:'<p class="muted">Measuring…</p>'}
+    <div class="row" style="margin-top:10px"><button class="btn small ghost" data-act="padmeasure">Measure again</button></div>
+    <p class="note">The delay from a hit to its sound is the MIDI lag (section 2) plus the output delay shown here (base plus output). The app cannot measure the pad's own scan time or the delay of your headphones. Each setting is measured on a temporary audio context that has played half a second of silence; the setting you choose is used from the next page load. Taps and hits are corrected by the reported output delay, as the click is.</p>
+    ${sink?`<p class="note">Sound output: <select data-act="padsink"><option value="">The system's output</option>${(PADS.sinks||[]).map(d=>`<option value="${esc(d.deviceId)}">${esc(d.label||'an output')}</option>`).join('')}</select> Choose the MK3's own audio output and wired headphones (never Bluetooth). It applies until the page is reloaded.</p>`:`<p class="note">This browser cannot switch the sound output: choose the MK3 as the system's sound output and use wired headphones (never Bluetooth).</p>`}</div></section>
+  <section class="section"><h3>5 · Loudness</h3><div class="panel" id="padvel">${padVelHTML()}</div></section>
+  <section class="section"><h3>6 · Pad lights (a test only)</h3><div class="panel">${PADS.outs.length?`<div class="row" style="gap:10px;flex-wrap:wrap"><select id="padlout">${PADS.outs.map(o=>`<option value="${esc(o.id)}">${esc(o.name||o.id)}</option>`).join('')}</select><select id="padlpad">${Array.from({length:16},(_,i)=>`<option value="${i+1}">pad ${i+1}</option>`).join('')}</select><button class="btn small" data-act="padlight">Light it</button>${PADS.litNote?` <span class="note">Sent note ${PADS.litNote} on, then off after 0.6 s.</span>`:''}</div>`:'<p class="muted">No MIDI output is connected.</p>'}
+    <p class="note">The page sends a note-on, then a note-off, for the chosen pad's note. Tell Claude whether the pad lit, and in which colour. No game uses the lights yet.</p></div></section>`;}
+function padsOpen(){if(GR)grooveEnd(true);if(view.name==='play')return quit();view={name:'pads'};render();window.scrollTo(0,0);padInit();if(!PADS.delay)padMeasure();
+  if(navigator.mediaDevices&&navigator.mediaDevices.enumerateDevices)navigator.mediaDevices.enumerateDevices().then(ds=>{PADS.sinks=ds.filter(d=>d.kind==='audiooutput'&&d.deviceId!=='default');}).catch(()=>{});}
+
 /* ============ CASTLE MUSIC HALL (Nov 2026): the page background in dark mode ============
    The user's own image (art/castle-hall.webp, made with ChatGPT; the second one, 1527×1030, since 19 Nov 2026) brought to life, classy and slow: the candles breathe and glow,
    the light beam swells and shimmers with drifting dust and the odd glint on the piano's gold, and a translucent layer of pixel clouds drifts
@@ -3336,16 +3445,24 @@ const metSave=()=>{saveLocal();};
 const metTempoName=b=>b<60?'Largo':b<76?'Adagio':b<108?'Andante':b<120?'Moderato':b<168?'Allegro':b<200?'Presto':'Prestissimo';
 /* where a position inside the beat falls with swing s (0.5 straight … 0.75): the off-beat eighth moves, sixteenths split each half evenly */
 const metSw=(f,s)=>f<.5?f*2*s:s+(f-.5)*2*(1-s);
-function metNoise(c){if(!MET.noise){const b=c.createBuffer(1,c.sampleRate,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;MET.noise=b;}const n=c.createBufferSource();n.buffer=MET.noise;return n;}
+const MET_NOISE={};   /* one second of noise per sample rate (the pads' kit renders on offline contexts) */
+function metNoise(c){let b=MET_NOISE[c.sampleRate];if(!b){b=MET_NOISE[c.sampleRate]=c.createBuffer(1,c.sampleRate,c.sampleRate);const d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}const n=c.createBufferSource();n.buffer=b;return n;}
 function metEnv(c,t,peak,dec,out){const g=c.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(0.0002,peak),t+0.002);g.gain.exponentialRampToValueAtTime(0.0001,t+dec);g.connect(out);return g;}
 function metClick(t,kind,vol){const c=Piano.ac(),o=c.createOscillator(),g=metEnv(c,t,(kind===2?.55:kind===1?.36:.16)*vol,kind?0.05:0.03,MET.out);o.type='sine';o.frequency.setValueAtTime(kind===2?1760:kind===1?1320:990,t);o.connect(g);o.start(t);o.stop(t+0.08);}
-function metDrum(inst,t,v,vol){const c=Piano.ac(),out=MET.out,L=v*vol;
+function metDrum(inst,t,v,vol,cx,ox){const c=cx||Piano.ac(),out=ox||MET.out,L=v*vol;   /* cx, ox: another context and output (Rythmic's kit is rendered once on an OfflineAudioContext) */
   if(inst==='kick'){const o=c.createOscillator(),g=metEnv(c,t,L*1.1,0.24,out);o.type='sine';o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(48,t+0.11);o.connect(g);o.start(t);o.stop(t+0.3);}
   else if(inst==='snare'){const n=metNoise(c),f=c.createBiquadFilter(),g=metEnv(c,t,L*.7,0.16,out);f.type='highpass';f.frequency.value=1400;n.connect(f).connect(g);n.start(t);n.stop(t+0.2);const o=c.createOscillator(),g2=metEnv(c,t,L*.5,0.09,out);o.type='triangle';o.frequency.setValueAtTime(210,t);o.frequency.exponentialRampToValueAtTime(150,t+0.08);o.connect(g2);o.start(t);o.stop(t+0.12);}
   else if(inst==='hatc'||inst==='hat'){const n=metNoise(c),f=c.createBiquadFilter(),g=metEnv(c,t,L*(inst==='hat'?.42:.34),inst==='hat'?0.075:0.035,out);f.type='highpass';f.frequency.value=inst==='hat'?6000:7500;n.connect(f).connect(g);n.start(t);n.stop(t+0.12);}
   else if(inst==='ride'){const n=metNoise(c),f=c.createBiquadFilter(),g=metEnv(c,t,L*.3,0.42,out);f.type='bandpass';f.frequency.value=6200;f.Q.value=.7;n.connect(f).connect(g);n.start(t);n.stop(t+0.5);[3140,4370,5320].forEach((fr,i)=>{const o=c.createOscillator(),g2=metEnv(c,t,L*.05/(i+1),0.3,out);o.type='square';o.frequency.value=fr;o.connect(g2);o.start(t);o.stop(t+0.35);});}
   else if(inst==='rim'){const o=c.createOscillator(),g=metEnv(c,t,L*.5,0.03,out);o.type='triangle';o.frequency.value=1750;o.connect(g);o.start(t);o.stop(t+0.05);const n=metNoise(c),f=c.createBiquadFilter(),g2=metEnv(c,t,L*.25,0.02,out);f.type='bandpass';f.frequency.value=3000;n.connect(f).connect(g2);n.start(t);n.stop(t+0.04);}
-  else if(inst==='bell'){[830,1245].forEach((fr,i)=>{const o=c.createOscillator(),g=metEnv(c,t,L*(i?.18:.4),0.16,out);o.type='triangle';o.frequency.value=fr;o.connect(g);o.start(t);o.stop(t+0.2);});}}
+  else if(inst==='bell'){[830,1245].forEach((fr,i)=>{const o=c.createOscillator(),g=metEnv(c,t,L*(i?.18:.4),0.16,out);o.type='triangle';o.frequency.value=fr;o.connect(g);o.start(t);o.stop(t+0.2);});}
+  /* the voices the pads add (2 Dec 2026), made the same way: noise through a filter, or an oscillator under an envelope */
+  else if(inst==='hato'){const n=metNoise(c),f=c.createBiquadFilter(),g=metEnv(c,t,L*.36,0.42,out);f.type='highpass';f.frequency.value=6500;n.connect(f).connect(g);n.start(t);n.stop(t+0.5);}
+  else if(inst==='clap'){[0,0.011,0.022].forEach((d,i)=>{const n=metNoise(c),f=c.createBiquadFilter(),g=metEnv(c,t+d,L*(i===2?.55:.4),i===2?0.14:0.012,out);f.type='bandpass';f.frequency.value=1200;f.Q.value=.9;n.connect(f).connect(g);n.start(t+d);n.stop(t+d+0.18);});}
+  else if(inst==='shaker'){const n=metNoise(c),f=c.createBiquadFilter(),g=metEnv(c,t,L*.22,0.06,out);f.type='bandpass';f.frequency.value=8000;f.Q.value=1.2;n.connect(f).connect(g);n.start(t);n.stop(t+0.09);}
+  else if(inst==='cowbell'){const f=c.createBiquadFilter(),g=metEnv(c,t,L*.35,0.22,out);f.type='bandpass';f.frequency.value=900;f.Q.value=2;f.connect(g);[540,800].forEach(fr=>{const o=c.createOscillator();o.type='square';o.frequency.value=fr;o.connect(f);o.start(t);o.stop(t+0.3);});}
+  else if(inst==='crash'){const n=metNoise(c),f=c.createBiquadFilter(),g=metEnv(c,t,L*.42,1.4,out);f.type='highpass';f.frequency.value=4200;n.connect(f).connect(g);n.start(t);n.stop(t+1.5);}
+  else if(inst==='tom1'||inst==='tom2'){const hi=inst==='tom1',o=c.createOscillator(),g=metEnv(c,t,L*.9,hi?0.32:0.4,out);o.type='sine';o.frequency.setValueAtTime(hi?220:140,t);o.frequency.exponentialRampToValueAtTime(hi?150:95,t+0.25);o.connect(g);o.start(t);o.stop(t+(hi?0.45:0.55));}}
 function metStart(){const c=Piano.ac();if(c.state==='suspended')c.resume();const cfg=metCfg();if(MET&&MET.timer)clearInterval(MET.timer);const out=c.createGain();out.gain.value=1;out.connect(c.destination);
   MET={on:true,out,noise:MET&&MET.noise,next:c.currentTime+0.12,bi:0,bar:0,k:0,bpm:cfg.bpm,beats:[],raf:0,timer:0};MET.timer=setInterval(metSched,25);metSched();metLoop();}
 function metStop(){if(!MET)return;clearInterval(MET.timer);cancelAnimationFrame(MET.raf);try{MET.out.gain.setValueAtTime(0,Piano.ac().currentTime);MET.out.disconnect();}catch(e){}MET={on:false,noise:MET.noise,beats:[]};}
@@ -3711,7 +3828,7 @@ const pct=(a,b)=>b?Math.round(a/b*100):0;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function pips(l,n=6){let h='<div class="pips" aria-label="Level '+l+' of '+n+'">';for(let i=1;i<=n;i++)h+=`<i class="${i<=l?'on':''}"></i>`;return h+`<span>LV ${l}/${n}</span></div>`;}
 function mastery(g,L){const h=g.hist[L]||[],c=h.reduce((a,b)=>a+b,0);return {n:h.length,c,p:h.length?c/h.length:0};}
-function render(){document.documentElement.classList.toggle('wide2',view.name==='lobby'||view.name==='goal'||(view.name==='play'&&!!(S&&S.q&&S.q.srWide)));document.documentElement.classList.toggle('srpage',view.name==='play'&&!!(S&&S.q&&(S.q.scan||(S.q.fig&&!S.q.freeStart)||(S.q.sr&&S.q.sr.bars.length>=8))));   /* every question with a scan (26 Nov 2026; before: a page of eight bars or more): the scan and the count-in sit fixed at the top, where the eyes are, not under the neck out of sight;: the count-in is shown at the top, the mic panel is below the page */const onPath=view.name==='path'||view.name==='tree'||view.name==='goal',ng=document.getElementById('nav-games'),np=document.getElementById('nav-path');const nm2=document.getElementById('nav-metro');if(ng){ng.toggleAttribute('aria-current',false);np.toggleAttribute('aria-current',false);if(nm2)nm2.toggleAttribute('aria-current',false);(view.name==='metro'&&nm2?nm2:onPath?np:ng).setAttribute('aria-current','page');}if(view.name!=='metro'&&MET&&MET.on)metStop();if(view.name==='home')app.innerHTML=hubOn()?vHub():vHome();else if(view.name==='master')app.innerHTML=vMaster();else if(view.name==='metro'){app.innerHTML=vMetro();metDraw();}else if(view.name==='lobby')app.innerHTML=vLobby();else if(view.name==='play')app.innerHTML=vPlay();else if(view.name==='results')app.innerHTML=vResults();else if(view.name==='goal')app.innerHTML=vGoal();else if(view.name==='stats')app.innerHTML=vStats();else if(view.name==='notes'){app.innerHTML=vNotes();hlHide();hlApply(view.gid);}else if(view.name==='overview'){app.innerHTML=vOverview();LOGDB.count().then(n=>{const el=document.getElementById('logcount');if(el&&n!=null)el.textContent=' ('+n.toLocaleString('en')+' entries so far)';});}else if(view.name==='groove'&&GR)app.innerHTML=vGroove();else if(view.name==='path'||view.name==='tree')app.innerHTML=vPathPage();else if(view.name==='fix')app.innerHTML=vFix();fireSync();document.documentElement.classList.toggle('hubon',view.name==='home'&&hubOn());hubLayout();buddySync();if(view.name==='groove'&&GR)grooveScroll();if(view.name==='master'&&view.say){view.say=false;masterOpen(view.cat);}}
+function render(){document.documentElement.classList.toggle('wide2',view.name==='lobby'||view.name==='goal'||(view.name==='play'&&!!(S&&S.q&&S.q.srWide)));document.documentElement.classList.toggle('srpage',view.name==='play'&&!!(S&&S.q&&(S.q.scan||(S.q.fig&&!S.q.freeStart)||(S.q.sr&&S.q.sr.bars.length>=8))));   /* every question with a scan (26 Nov 2026; before: a page of eight bars or more): the scan and the count-in sit fixed at the top, where the eyes are, not under the neck out of sight;: the count-in is shown at the top, the mic panel is below the page */const onPath=view.name==='path'||view.name==='tree'||view.name==='goal',ng=document.getElementById('nav-games'),np=document.getElementById('nav-path');const nm2=document.getElementById('nav-metro'),npd=document.getElementById('nav-pads');if(ng){ng.toggleAttribute('aria-current',false);np.toggleAttribute('aria-current',false);if(nm2)nm2.toggleAttribute('aria-current',false);if(npd)npd.toggleAttribute('aria-current',false);(view.name==='pads'&&npd?npd:view.name==='metro'&&nm2?nm2:onPath?np:ng).setAttribute('aria-current','page');}if(view.name!=='metro'&&MET&&MET.on)metStop();if(view.name==='home')app.innerHTML=hubOn()?vHub():vHome();else if(view.name==='master')app.innerHTML=vMaster();else if(view.name==='metro'){app.innerHTML=vMetro();metDraw();}else if(view.name==='lobby')app.innerHTML=vLobby();else if(view.name==='play')app.innerHTML=vPlay();else if(view.name==='results')app.innerHTML=vResults();else if(view.name==='goal')app.innerHTML=vGoal();else if(view.name==='stats')app.innerHTML=vStats();else if(view.name==='notes'){app.innerHTML=vNotes();hlHide();hlApply(view.gid);}else if(view.name==='pads')app.innerHTML=vPads();else if(view.name==='overview'){app.innerHTML=vOverview();LOGDB.count().then(n=>{const el=document.getElementById('logcount');if(el&&n!=null)el.textContent=' ('+n.toLocaleString('en')+' entries so far)';});}else if(view.name==='groove'&&GR)app.innerHTML=vGroove();else if(view.name==='path'||view.name==='tree')app.innerHTML=vPathPage();else if(view.name==='fix')app.innerHTML=vFix();fireSync();document.documentElement.classList.toggle('hubon',view.name==='home'&&hubOn());hubLayout();buddySync();if(view.name==='groove'&&GR)grooveScroll();if(view.name==='master'&&view.say){view.say=false;masterOpen(view.cat);}}
 function catStats(c){let n=0,cc=0,ms=0,sess=0,T=0,lv=0,gs=gamesIn(c);gs.forEach(x=>{const g=G(x.id);n+=g.n;cc+=g.c;ms+=g.ms;sess+=g.sessions.length;T+=g.time;lv+=g.lvl;});return {n,c:cc,ms,sess,T,lv:gs.length?lv/gs.length:0,games:gs.length};}
 /* a level counts as passed once the ladder has moved past it, or (your own level, the top level, a level opened out of order) once its own record meets the unlock rule */
 function lvPassed(gid,L){const g=G(gid);if(L<g.lvl&&!(g.skip||[]).includes(L))return true;const m=mastery(g,L);return m.n>=NEED&&m.p>=PASS&&fluency(g,gid,L).ok;}
@@ -4288,6 +4405,14 @@ document.addEventListener('click',e=>{const hit=e.target.closest('.fb-hit');
   else if(a==='gstage'){const el=document.getElementById('gs-'+b.dataset.i);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});}
   else if(a==='again'){start(S.gid,S.unlocked||S.L);}
   else if(a==='ans'){const q=S.q;let v=b.dataset.v;if(q.ui==='pc')v=+v;else if(q.ui==='letters')v=v+ACC[S.acc];answer(v);}
+  else if(a==='pads')padsOpen();
+  else if(a==='padlearn'){PADS.learn=1;PADS.learnNotes=[];padInit();render();}
+  else if(a==='padlearnstop'){PADS.learn=0;render();}
+  else if(a==='padreset'){if(confirm('Set the pads back to notes 36 to 51?')){padStore().map=null;delete STORE.pads.map;padStore();saveLocal();render();}}
+  else if(a==='padmeasure'){PADS.delay=null;render();padMeasure();}
+  else if(a==='padset'){const z=PAD_SETS[+b.dataset.i];STORE.audio={hint:z.hint,rate:z.rate};saveLocal();render();}
+  else if(a==='padlight'){const n=padLight(document.getElementById('padlout').value,+document.getElementById('padlpad').value);PADS.litNote=n||null;render();}
+  else if(a==='padcell'){}
   else if(a==='metro'){if(GR)grooveEnd(true);if(view.name==='play')return quit();view={name:'metro'};render();window.scrollTo(0,0);}
   else if(a==='mettoggle'){if(MET&&MET.on)metStop();else metStart();render();}
   else if(a==='metbpm'){const c=metCfg();c.bpm=Math.max(30,Math.min(300,c.bpm+(+b.dataset.d)));metSave();render();}
@@ -4355,6 +4480,11 @@ document.addEventListener('input',e=>{const b=e.target,a=b.dataset&&b.dataset.ac
   if(a==='metslide'){c.bpm=+b.value;const n=document.getElementById('metbpm');if(n)n.textContent=c.bpm;}else if(a==='metswing')c.swing=+b.value;else if(a==='metvol')c[b.dataset.k]=+b.value/100;else return;metSave();if(!(MET&&MET.on))metDraw();});
 document.addEventListener('change',e=>{const b=e.target,a=b.dataset&&b.dataset.act;if(!a||view.name!=='metro')return;const c=metCfg();
   if(a==='metchk')c[b.dataset.k]=b.checked;else if(a==='metsel')c[b.dataset.k]=b.value;else if(a==='metnum')c[b.dataset.k]=Math.max(+b.min,Math.min(+b.max,Math.round(+b.value)||+b.min));else if(!['metslide','metswing','metvol'].includes(a))return;metSave();render();});
+/* the pads: keys stand in for them on the Pads page and inside a session that takes pads (capture: before every other key handler); a click on a cell of the Pads page is a press */
+window.addEventListener('keydown',e=>{if(e.target&&e.target.closest&&e.target.closest('input,textarea,select'))return;if((view.name==='pads'||PADS.keysOn)&&padKeyDown(e))e.stopImmediatePropagation();},true);
+window.addEventListener('keyup',e=>{if(e.target&&e.target.closest&&e.target.closest('input,textarea,select'))return;if((view.name==='pads'||PADS.keysOn)&&padKeyUp(e))e.stopImmediatePropagation();},true);
+document.addEventListener('pointerdown',e=>{const c=e.target.closest&&e.target.closest('.padcell');if(c&&view.name==='pads'){e.preventDefault();const p=+c.dataset.p;if(PADS.learn){PADS.learn=PADS.learn===p?(p<16?p+1:0):PADS.learn;render();return;}padPress(p,100,performance.now());const up=()=>{padRelease(p,performance.now());document.removeEventListener('pointerup',up);};document.addEventListener('pointerup',up);}});
+document.addEventListener('change',e=>{const b=e.target,a=b.dataset&&b.dataset.act;if(a==='padmute'){padStore().mute=!b.checked;saveLocal();}else if(a==='padsink'){try{Piano.ac().setSinkId(b.value).catch(err=>alert('Could not switch the output: '+err.message));}catch(err){}}});
 document.addEventListener('change',e=>{const b=e.target;if(b.dataset&&b.dataset.act==='micopt'&&b.tagName==='SELECT'){const g=G(view.gid);g.opts=g.opts||{};if(b.dataset.k==='bpmL'){g.opts.bpmL=g.opts.bpmL||{};g.opts.bpmL[+b.dataset.l]=+b.value;}else g.opts[b.dataset.k]=isNaN(+b.value)?b.value:+b.value;saveGame(view.gid);render();}});
 document.addEventListener('focusin',e=>{if(e.target.classList&&e.target.classList.contains('fixin'))clearTimeout(autoT);});   // writing a report pauses the auto-advance
 /* a correct answer has no Next button: once the box is left empty (or the report is sent) it moves on by itself again */

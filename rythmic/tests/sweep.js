@@ -294,6 +294,22 @@ GAMES.forEach(x=>x.levels.forEach((lv,i)=>{if(!lv.c)return;const c=lv.c,M=c.mete
     every chapter ends with an "In the games" line, no maj7, em dash, lower-case numeral, clock time or broken value, every neck titled, NF.err empty, every lesson used */
  
 /*CMBSW_END*/
+/*PADSW_BEGIN*/
+/* the pads (phase B): the layout table, the hands, the default map, the keys, and the one entry point for presses and releases */
+{const pb=m=>{bad++;console.log('PADS',m);};
+ if(PAD_LAYOUT.length!==16||PAD_LAYOUT.some(v=>!PAD_VOICE[v]))pb('layout: sixteen pads, every voice named');
+ const want='A K K B C S S C O P R O X T1 T2 D';if(PAD_LAYOUT.join(' ')!==want)pb('layout is not the brief table '+PAD_LAYOUT.join(' '));
+ if(Object.keys(PAD_VOICE).length!==12||Object.keys(PAD_VOICE).some(v=>!PAD_LAYOUT.includes(v)))pb('twelve voices, each on a pad');
+ for(let p=1;p<=16;p++){if(padHand(p)!==(((p-1)%4)<2?'L':'R'))pb('hand of pad '+p);}
+ if(padsOfVoice('K').join()!=='2,3'||padsOfVoice('S').join()!=='6,7'||padsOfVoice('C').join()!=='5,8'||padsOfVoice('O').join()!=='9,12')pb('voices on two pads');
+ const ks=Object.values(PAD_KEYS);if(ks.length!==16||new Set(ks).size!==16||Object.values(PAD_KEYCODE).sort((a,b)=>a-b).join()!==ks.slice().sort((a,b)=>a-b).join())pb('sixteen keys for sixteen pads');
+ if(PAD_KEYS.z!==1||PAD_KEYS.v!==4||PAD_KEYS.a!==5||PAD_KEYS.q!==9||PAD_KEYS['1']!==13||PAD_KEYS['4']!==16)pb('key rows');
+ if(Object.keys(KIT_INST).sort().join()!==Object.keys(PAD_VOICE).sort().join())pb('the kit has every voice');
+ const sv=STORE.pads;STORE.pads={mute:true};const m=padStore().map;for(let i=0;i<16;i++)if(m[36+i]!==i+1)pb('default map note '+(36+i));
+ const got=[];PADS.route=(k,p,v,t)=>got.push(k+':'+p+':'+v+':'+t);padPress(6,90,1000);padPress(17,90,1);padPress(3,300,1200);padRelease(6,1100);PADS.route=null;
+ if(got.join(' ')!=='press:6:90:1000 press:3:127:1200 release:6:0:1100')pb('padPress/padRelease route '+got.join(' '));if(!STORE.pads.seen)pb('a press marks the pads as seen');
+ if(VEL.acc!==25||VEL.ghost!==45||VEL.loud!==85||VEL.even!==20)pb('VEL');STORE.pads=sv;}
+/*PADSW_END*/
 console.log('checked',cnt,'play-converted',conv,'bad',bad,'games',GAMES.length);
 if(bad)process.exit(1);
 

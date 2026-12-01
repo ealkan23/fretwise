@@ -18,7 +18,7 @@ MAKE="""async()=>{
   grooveEnd();return Object.keys(STORE.games).map(k=>k+':'+STORE.games[k].n).join(' ');}"""
 def pages(pg,tag):
     R=lambda js:pg.evaluate("(()=>{try{%s;render();const h=document.getElementById('app').innerHTML.replace(/data-[a-z]+=\"[^\"]*\"/g,'');return /\\bundefined\\b|\\bNaN\\b/.test(h)?'NaN/undefined in markup':'ok'}catch(e){return e.stack.split('\\n').slice(0,2).join(' ')}})()"%js)
-    for v in ['home','path','tree','overview','metro']:
+    for v in ['home','path','tree','overview','metro','pads']:
         r=R("view={name:'%s'}"%v)
         if r!='ok':bad.append((tag,v,r))
     for js in ["view={name:'home',list:true}","view={name:'master',cat:'rhythm'}","view={name:'fix',list:[]}"]:

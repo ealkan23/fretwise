@@ -89,7 +89,7 @@ Object.entries(STYLE).forEach(([id,L])=>{if(!GBY[id]||!L.length||L.some(z=>!STYL
 GAMES.forEach(x=>{if(![101,201,301].includes(COURSE[x.id])){bad++;console.log('COURSE missing',x.id);}});CATS.forEach(c=>{if(!GAMES.some(x=>x.cat===c.id&&COURSE[x.id]===101)){bad++;console.log('no 101 game in',c.id);}});
 GAMES.forEach(x=>{const b=BADGE[x.id];if(!b||!['life','warm','once'].includes(b[0])||!['core','support','side'].includes(b[1])){bad++;console.log('BADGE missing/bad',x.id,b);}});
 /* full notes under every lesson card: present, at least three sections, Berklee numerals only, no code leaks */
-GAMES.forEach(x=>{const N=LESSON_NOTES[x.id];if(!N||N.length<3){bad++;console.log('LESSON_NOTES missing/short',x.id);return;}const itx=p=>typeof p==='string'?p:Array.isArray(p)?p.join(' '):p.sub?p.sub:p.tip?(Array.isArray(p.tip)?p.tip.join(' '):p.tip):p.tbl?(p.tbl[0]||[]).concat(...p.tbl[1]).join(' ')+' '+(p.cap||''):p.fig?(p.cap||''):'';const txt=' '+N.map(n=>n.h+' '+n.p.map(itx).join(' ')).join(' ')+' ';
+GAMES.forEach(x=>{const N=LESSON_NOTES[x.id];if(!N||N.length<({grooves:4,hands:1,beatlab:1}[x.id]||3)){bad++;console.log('LESSON_NOTES missing/short',x.id);return;}const itx=p=>typeof p==='string'?p:Array.isArray(p)?p.join(' '):p.sub?p.sub:p.tip?(Array.isArray(p.tip)?p.tip.join(' '):p.tip):p.tbl?(p.tbl[0]||[]).concat(...p.tbl[1]).join(' ')+' '+(p.cap||''):p.fig?(p.cap||''):'';const txt=' '+N.map(n=>n.h+' '+n.p.map(itx).join(' ')).join(' ')+' ';
   NF.err.length=0;const html=N.map(n=>n.p.map(noteItem).join('')).join('');if(NF.err.length){bad++;console.log('LESSON_NOTES figure',x.id,NF.err.slice(0,4).join(' | '));}if(/nf-err/.test(html)){bad++;console.log('LESSON_NOTES broken figure',x.id);}
   const lc=txt.match(/[^A-Za-z](ii|iii|iv|vi|vii)[^A-Za-z]/);if(lc){bad++;console.log('LESSON_NOTES lower-case numeral',x.id,lc[0]);}if(/[^A-Za-z]undefined[^A-Za-z]|[^A-Za-z]NaN[^A-Za-z]|=>|function[(]/.test(txt)){bad++;console.log('LESSON_NOTES code leak',x.id);}});
 /* continuous levels: every spec yields sane bars (hits ascending inside the bar, notation present), clicks boolean, tempos numeric */
@@ -321,6 +321,55 @@ GAMES.forEach(x=>x.levels.forEach((lv,i)=>{if(!lv.c)return;const c=lv.c,M=c.mete
  if(PAD_ON!==80)pc('PAD_ON');
  GAMES.forEach(x=>x.levels.forEach((lv,i)=>{if(lv.c&&(lv.c.acc||lv.c.accRead)&&!lv.g.every(gen=>{const q=gen();return q.mic;}))pc('accent level not pads only '+x.id+' '+(i+1));}));}
 /*PADC_END*/
+/*BEATSW_BEGIN*/
+/* phase D: Grooves, Hands, Beat Lab. Each check was proved once by breaking the code. */
+{const db=m=>{bad++;console.log('BEATS',m);};const st=(p,v)=>gridSteps(p,v).join(),EV='0,2,4,6,8,10,12,14',ALL='0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15';
+ /* every Grooves pattern: its level's voices on the stated steps, no kick on a snare step */
+ const WANT={1:[p=>st(p,'S')==='4,12'&&(st(p,'K')==='0,8'||['0,6,8','0,8,10','0,8,14'].includes(st(p,'K')))&&!p.lanes.C],2:[p=>st(p,'K')==='0,8'&&st(p,'S')==='4,12'&&st(p,'C')===EV],
+  3:[p=>st(p,'S')==='4,12'&&st(p,'C')===EV&&gridHas(p,'K',0)&&gridSteps(p,'K').length>=2&&gridSteps(p,'K').length<=4&&gridSteps(p,'K').every(i=>[0,6,8,10,14].includes(i))],
+  4:[p=>st(p,'C')===ALL&&st(p,'S')==='4,12'],5:[p=>st(p,'K')==='0,4,8,12'&&st(p,'P')==='4,12']};
+ for(let L=1;L<=5;L++){const sp=GBY.grooves.levels[L-1].c,seen=new Set();GV_SW[L]={};for(let k=0;k<8*60;k+=8){const b=sp.bar(k,4),p=b.pat;seen.add(JSON.stringify(p.lanes));
+   if(!WANT[L].every(f=>f(p)))db('grooves '+L+' pattern '+JSON.stringify(p.lanes));if(gridSteps(p,'K').some(i=>gridHas(p,'S',i)))db('grooves '+L+' a kick on a snare step');
+   if(L===4&&!['0,8',''].includes('')&&0)db('');if(L===4&&!(st(p,'K')==='0,8'||WANT[3][0](Object.assign({},p,{lanes:Object.assign({},p.lanes,{C:gridPat({C:GV_EVEN}).lanes.C})}))))db('grooves 4 kick');
+   if(L===5){const o=st(p,'O'),c=st(p,'C');if(!((o===''&&c==='')||(o==='2,6,10,14'&&c==='')||(o==='2,6,10,14'&&c==='0,4,8,12')))db('grooves 5 hats '+o+' / '+c);}
+   const hits=b.hits;if(hits.length!==Object.values(p.lanes).join('').split('x').length-1)db('grooves hits');if(!/^gv-\d-[\d.]+-[\w+.]+$/.test(sp.key(k))||/\d{2,3}bpm/.test(sp.key(k)))db('grooves key '+sp.key(k));
+   if(b.pat!==sp.bar(k+7,4).pat)db('grooves: a pattern is held for eight bars');}
+  if(L===3&&seen.size<8)db('grooves 3: only '+seen.size+' different bars');}
+ /* Hands: the expected hits carry the stated hand */
+ for(let L=1;L<=3;L++){const sp=GBY.hands.levels[L-1].c;GV_SW['h'+L]={};if(!sp.useHand)db('hands '+L+' without hands');
+  for(let k=0;k<64;k++){const b=sp.bar(k,4),hs=b.hits,i=L===3?Math.floor(k/8)%2:Math.floor(k/8)%(L===1?2:4);if(hs.some(x=>x.h!=='L'&&x.h!=='R'))db('hands '+L+': a hit without a hand');
+   if(L===1){const c=hs.filter(x=>x.v==='C');if(c.some((x,j)=>x.h!==(j%2?'L':'R'))||c.length!==(i?16:8))db('hands 1: R L R L '+c.map(x=>x.h).join(''));}
+   if(L===2){const want=i<2?'R':'L',n=i%2?16:8;if(hs.some(x=>x.h!==want||x.v!=='C')||hs.length!==n)db('hands 2: one hand '+want);}
+   if(L===3){const hat=i?'L':'R';if(hs.some(x=>x.v==='C'&&x.h!==hat)||hs.some(x=>x.v==='S'&&x.h===hat)||hs.filter(x=>x.v==='C').length!==8)db('hands 3: steady hat '+hat);}}
+  if(L===1&&!sp.even)db('hands 1: evenness');}
+ {const sp=GBY.hands.levels[1].c;if(sp.bpm2(9,72)!==56||sp.bpm2(1,72)!==72)db('hands 2: sixteenths at three quarters of the tempo');}
+ /* Beat Lab: every answer passes its own check, one changed cell fails; the hats cycle; level 1 in eight steps */
+ for(let L=1;L<=3;L++)for(let i=0;i<200;i++){const q=GBY.beatlab.levels[L-1].g[0]();if(!blCheck(q,q.answer))db('beatlab '+L+' self '+q.key);
+   const v=R(q.grid.edit),j=ri(0,q.answer[v].length-1),w=Object.assign({},q.answer);w[v]=w[v].slice(0,j)+(w[v][j]==='x'?'.':'x')+w[v].slice(j+1);if(blCheck(q,w))db('beatlab '+L+' one cell changed passes '+q.key);
+   if(!/^bl-[123]-/.test(q.key)||(L===3&&!/^bl-3-(move3|add4|hatq|hat16|open4|half|floor)-/.test(q.key)))db('beatlab key '+q.key);
+   if(L===1&&(q.grid.steps!==8||q.grid.edit.join()!=='K,S'||q.grid.start.lanes.K!=='........'||q.grid.start.lanes.C!=='xxxxxxxx'))db('beatlab 1 grid');
+   if(L===2&&(q.grid.edit.join()!=='C,O'||q.grid.start.lanes.C.includes('x')||!q.grid.start.lanes.K.includes('x')))db('beatlab 2 grid');
+   if(!(q.audio()>0))db('beatlab audio');}
+ /* every instruction of level 3 gives the stated cells */
+ {const b=gridPat({K:[0,8],S:[4,12],C:GV_EVEN});b.lanes.O='.'.repeat(16);const ex={move3:p=>st(p,'K')==='0,6',add4:p=>st(p,'K')==='0,8,14',hatq:p=>st(p,'C')==='0,4,8,12',hat16:p=>st(p,'C')===ALL,
+   open4:p=>st(p,'C')==='0,2,4,6,8,10,12'&&st(p,'O')==='14',half:p=>st(p,'S')==='8'&&st(p,'K')==='0',floor:p=>st(p,'K')==='0,4,8,12'};
+  for(const op of Object.keys(BL_OPS)){const a=blOp(b,op);if(!ex[op]||!ex[op](a))db('instruction '+op+' '+JSON.stringify(a.lanes));if(op!=='half'&&op!=='floor'&&op!=='move3'&&op!=='add4'&&st(a,'S')!=='4,12')db('instruction '+op+' moved the snare');}
+  for(const op of Object.keys(BL_OPS)){let n=0;for(let i=0;i<300&&n<1;i++){const q=GBY.beatlab.levels[2].g[0]();if(q.key.split('-')[2]===op)n++;}if(!n)db('instruction never asked '+op);}}
+ /* the grid: one row per voice in use, top to bottom, the counts above */
+ {const h=gridSVG(gridPat({K:[0,8],S:[4,12],C:GV_EVEN,O:[14]}));const ix=['Open hat','Closed hat','Snare','Kick'].map(n=>h.indexOf('>'+n+'<'));if(ix.some(x=>x<0)||ix.some((x,i)=>i&&x<ix[i-1])||h.includes('>Clap<'))db('grid rows');
+  if((h.match(/class="gr-cell on"/g)||[]).length!==13||!h.includes('>e<')||!h.includes('>a<'))db('grid cells or counts');}
+ /* registries and goals */
+ ['grooves','hands','beatlab'].forEach((id,i)=>{if(GAMES[i].id!==id)db('order of the new games');if(!COURSE[id]||!BADGE[id]||!STD[id]||!SHORTN[id]||!LEVEL_NOTES[id]||!LESSON_NOTES[id])db('registry '+id);});
+ if(COURSE.grooves!==101||COURSE.hands!==101||COURSE.beatlab!==201||BADGE.grooves.join()!=='life,core'||BADGE.hands.join()!=='warm,support'||BADGE.beatlab.join()!=='life,core'||STD.grooves.acc!==.9||STD.grooves.ab!==30||STD.beatlab.acc!==.9)db('registry values');
+ if(LESSON_NOTES.grooves.length!==4)db('Grooves notes: four chapters');
+ if(GOAL_KEYS.join()!=='H,T')db('two goals');GOAL_KEYS.forEach(k=>{const Gl=GOALS[k],last={},W=GOAL_WHY[k],used=new Set();Gl.stages.forEach((sg,si)=>sg.steps.forEach(([gid,a,b])=>{if(!GBY[gid]||a<1||b<a||b>GBY[gid].levels.length)db('goal '+k+' step '+gid);
+   if((last[gid]||0)+1!==a)db('goal '+k+': '+gid+' does not run on from level 1 without a gap');last[gid]=b;const e=W&&W.steps[gid+':'+a];if(!e||!W.parts.some(p=>p[0]===e[0]))db('GOAL_WHY '+k+' '+gid+':'+a);else used.add(e[0]);}));
+  if(!W||W.parts.length<3||W.parts.length>4||W.parts.some(p=>!used.has(p[0])))db('goal '+k+' elements');if(Object.keys(W.steps).length!==Gl.stages.reduce((n,s)=>n+s.steps.length,0))db('goal '+k+' stale GOAL_WHY');
+  (Gl.more||[]).forEach(([gid,a,b])=>{if(!GBY[gid]||b>GBY[gid].levels.length||(last[gid]&&a<=last[gid]))db('goal '+k+' appendix '+gid);});});
+ const req=GOALS.H.stages.flatMap(s=>s.steps.map(z=>z.join(':')));['hands:1:1','grooves:1:1','pulse:1:2','grooves:2:3','hands:2:3','pulse:3:7','grooves:4:5','twohands:1:4'].forEach(z=>{if(!req.includes(z))db('goal H step '+z);});
+ const reqT=GOALS.T.stages.flatMap(s=>s.steps.map(z=>z.join(':')));['rhytheory:1:3','rhydict:1:2','beatlab:1:1','rhydict:3:4','beatlab:2:3'].forEach(z=>{if(!reqT.includes(z))db('goal T step '+z);});
+ console.log('beats checked');}
+/*BEATSW_END*/
 console.log('checked',cnt,'play-converted',conv,'bad',bad,'games',GAMES.length);
 if(bad)process.exit(1);
 

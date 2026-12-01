@@ -492,6 +492,14 @@ html.srpage #cin{position:fixed;top:84px;left:50%;transform:translateX(-50%);z-i
 .padtab{border-collapse:collapse;width:100%;font-size:13.5px}.padtab th,.padtab td{text-align:left;padding:4px 10px;border-bottom:1px solid var(--line)}.padtab tr.on td{background:var(--brass-soft)}
 svg.padvel{width:100%;max-width:640px;height:auto;background:var(--sunk);border-radius:8px}svg.padvel rect{fill:var(--brass)}.pvl{stroke:var(--muted);stroke-dasharray:4 4}.pvt{fill:var(--muted);font-size:10px}
 b.ok{color:var(--good)}b.bad{color:var(--bad)}
+.gridwrap{background:#fbf8f1;border-radius:10px;padding:8px;overflow-x:auto}.gridwrap svg{display:block;width:100%;height:auto;max-width:1100px}
+.gridpair{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:1000px){.gridpair{grid-template-columns:1fr}}
+svg.gridsvg .gr-beat{fill:#ece7da}svg.gridsvg .gr-cnt{font:600 10px var(--f-body);fill:#8a8478}svg.gridsvg .gr-cnt.gr-b{fill:#17131f;font-weight:800;font-size:11.5px}
+svg.gridsvg .gr-lab{font:700 11px var(--f-body);fill:#17131f}svg.gridsvg .gr-cell{fill:#fff;stroke:#b9b2a3;stroke-width:1}svg.gridsvg .gr-cell.on{fill:#17131f;stroke:#17131f}
+svg.gridsvg .gr-ed{cursor:pointer}svg.gridsvg .gr-ed:hover{stroke:#b47b1a;stroke-width:2}svg.gridsvg .gr-hand{font:800 10px var(--f-body);fill:#fff;pointer-events:none}
+svg.gridsvg .gr-cell.gm-ok{fill:#1e8556;stroke:#1e8556}svg.gridsvg .gr-cell.gm-off{fill:#d99a00;stroke:#d99a00}svg.gridsvg .gr-cell.gm-miss{stroke:#c23e2b;stroke-width:2.5}svg.gridsvg .gr-cell.gm-extra{stroke:#c23e2b;stroke-width:2.5}
+svg.gridsvg .gr-mk{font:800 12px var(--f-body);fill:#c23e2b;pointer-events:none}svg.gridsvg .gr-vel{fill:#2f6db5}svg.gridsvg .gr-bar{stroke:#17131f;stroke-width:1.6}
+.ggrid{background:#fbf8f1;border-radius:8px}.ggrid svg{display:block;width:100%;height:auto}.gtrow{position:relative;height:44px}.gtrow svg.gtrace{position:absolute;inset:0;width:100%;height:100%}
 </style>
 
 <header class="top"><div class="wrap">
@@ -1253,7 +1261,107 @@ const cH=(bar,x)=>Object.assign({hands:true,bar},x||{});
 
 
 
-const GAMES=[{id:'pulse',cat:'rhythm',tap:true,name:'Pulse & Feel',area:'Subdivision, the click, time feel',desc:'Quarters, eighths, triplets and sixteenths on the click. Then the swing levels, with a walking bass and a hi-hat in place of the click: the hi-hat on 2 and 4, on 4 only, you as the hi-hat, the band dropping out, swing eighths. Then accents, playing ahead of and behind the beat on purpose, and the two ends of the tempo range. Tap, or strum muted strings.',levels:[
+/*BEATS_BEGIN*//* ============ THE STEP GRID, GROOVES, HANDS, BEAT LAB (2 Dec 2026, brief rythmic/docs/brief-framework.md, sections 6 and 7; entry levels only, provisional) ============ */
+/* A pattern is {steps: 16 | 8 (a bar), bars: 1 | 2, lanes: {K: 'x.......x.......', S: '....x.......x...', …}, hands?: {C: 'R.L.R.L.…'}}: one string per voice, every bar joined,
+   x = a hit. gridSVG draws it as a drum machine shows it: one row per voice in use, top to bottom open hat, closed hat, clap, snare, kick; a cell a step; every
+   beat's steps shaded as a group; the count above; white paper and black ink. o.marks[lane+':'+i] = 'ok' | 'off' | 'miss' | 'extra'; o.vel[lane+':'+i] = a velocity
+   (a small bar over the cell); o.edit = the lanes whose cells are buttons (data-act="gcell"); o.x0, o.bw (width of a beat) and o.W place it under other drawings. */
+const GRID_ROWS=['O','C','P','S','K'],GRID_NAME={O:'Open hat',C:'Closed hat',P:'Clap',S:'Snare',K:'Kick'};
+const gridN=p=>(p.steps||16)*(p.bars||1),gridHas=(p,v,i)=>!!(p.lanes[v]&&p.lanes[v][i]==='x');
+function gridSVG(pat,o={}){const spb=(pat.steps||16)/4,N=gridN(pat),rows=GRID_ROWS.filter(v=>pat.lanes[v]!==undefined),x0=o.x0!=null?o.x0:74,bw=o.bw||(spb===4?72:60),sw=bw/spb,top=22,rh=o.rh||24,W=o.W||x0+N/spb*bw+8,H=top+rows.length*rh+6;
+  let h=`<svg class="rhy gridsvg" viewBox="0 0 ${W} ${H}"${o.W?'':` style="max-width:${Math.round(W*1.5)}px"`} role="img" aria-label="step grid: ${rows.map(v=>GRID_NAME[v]+' '+[...pat.lanes[v]].map((c,i)=>c==='x'?i+1:0).filter(Boolean).join(' ')).join('; ')}">`;
+  for(let b=0;b<N/spb;b++){const x=x0+b*bw;if(b%2===0)h+=`<rect class="gr-beat" x="${x}" y="${top-2}" width="${bw}" height="${rows.length*rh+4}"/>`;}
+  for(let i=0;i<N;i++){const x=x0+i*sw+sw/2,c=spb===4?['','e','&','a'][i%4]:['','&'][i%2],beat=Math.floor(i/spb)%4+1;h+=`<text class="gr-cnt${c?'':' gr-b'}" x="${x}" y="${top-7}" text-anchor="middle">${c||beat}</text>`;}
+  rows.forEach((v,r)=>{const y=top+r*rh;h+=`<text class="gr-lab" x="${x0-6}" y="${y+rh*0.66}" text-anchor="end">${GRID_NAME[v]}</text>`;
+    for(let i=0;i<N;i++){const x=x0+i*sw,k=v+':'+i,on=gridHas(pat,v,i),m=o.marks&&o.marks[k],hd=pat.hands&&pat.hands[v]&&pat.hands[v][i],ed=o.edit&&o.edit.includes(v);
+      h+=`<rect class="gr-cell${on?' on':''}${m?' gm-'+m:''}${ed?' gr-ed':''}" x="${x+1.5}" y="${y+2}" width="${sw-3}" height="${rh-4}" rx="2.5"${ed?` data-act="gcell" data-l="${v}" data-i="${i}"`:''}/>`;
+      if(on&&hd&&hd!=='.')h+=`<text class="gr-hand" x="${x+sw/2}" y="${y+rh*0.68}" text-anchor="middle">${hd}</text>`;
+      if(m==='miss'||m==='extra')h+=`<text class="gr-mk" x="${x+sw/2}" y="${y+rh*0.7}" text-anchor="middle">${m==='miss'?'○':'×'}</text>`;
+      const vl=o.vel&&o.vel[k];if(vl!=null)h+=`<rect class="gr-vel" x="${x+3}" y="${y+2}" width="${Math.max(1,(sw-6)*vl/127)}" height="3"/>`;}});
+  for(let b=1;b<(pat.bars||1);b++)h+=`<line class="gr-bar" x1="${x0+b*(pat.steps||16)*sw}" x2="${x0+b*(pat.steps||16)*sw}" y1="${top-4}" y2="${H-2}"/>`;
+  return h+`<line class="gr-bar" x1="${x0}" x2="${x0}" y1="${top-4}" y2="${H-2}"/></svg>`;}
+const gridPat=(o,steps=16)=>{const lanes={};for(const [v,st] of Object.entries(o)){const a=Array(steps).fill('.');st.forEach(s=>a[s]='x');lanes[v]=a.join('');}return {steps,bars:1,lanes};};
+const gridSteps=(p,v)=>p.lanes[v]?[...p.lanes[v]].map((c,i)=>c==='x'?i:-1).filter(i=>i>=0):[];
+/* the expected hits of a pattern, in beats from the start of its bar: {o, v, h?} */
+const gridHits=p=>{const spb=(p.steps||16)/4,out=[];GRID_ROWS.concat(Object.keys(p.lanes).filter(v=>!GRID_ROWS.includes(v))).forEach(v=>{if(!p.lanes[v])return;[...p.lanes[v]].forEach((c,i)=>{if(c!=='x')return;const h=p.hands&&p.hands[v]&&p.hands[v][i];out.push(Object.assign({o:Math.round(i/spb*1e6)/1e6,v},h&&h!=='.'?{h}:{}));});});return out.sort((a,b)=>a.o-b.o);};
+const gridBar=(p,extra)=>{const hits=gridHits(p),on=[...new Set(hits.map(x=>x.o))];return Object.assign({pat:p,hits,on,ev:evFrom(on)},extra||{});};
+/* the kit played from a pattern (Beat Lab, the notes): one bar of clicks first when asked; returns the length in seconds */
+function gridPlay(p,bpm,reps=1,cin=true){const beat=60/bpm,bl=4*beat,lead=0.15,c0=cin?bl:0;try{const c=Piano.ac();if(c&&c.state==='suspended')c.resume();
+    if(cin)for(let i=0;i<4;i++)Piano.tick(lead+i*beat,i===0);
+    kitLoad().then(()=>{const ac=Piano.ac(),t0=ac.currentTime;for(let r=0;r<reps;r++)gridHits(p).forEach(x=>{const pad=padsOfVoice(x.v)[0],s=ac.createBufferSource(),g=ac.createGain();s.buffer=KITS.m1.buf[x.v];g.gain.value=x.v==='C'?0.55:0.8;s.connect(g).connect(ac.destination);s.start(t0+lead+c0+r*bl*(p.bars||1)+x.o*beat);});}).catch(()=>{});}catch(e){}
+  return lead+c0+reps*bl*(p.bars||1)+0.5;}
+
+/* ---- Grooves: five levels, a pattern held for eight bars, then the next; the patterns in turn from the level's generators ---- */
+const GV_EVEN=[0,2,4,6,8,10,12,14],GV_ALL=[...Array(16).keys()],GV_Q=[0,4,8,12],GV_OFF=[2,6,10,14];
+const gvKick3=()=>{const opt=shuffle([6,8,10,14]),n=ri(1,3);return [0,...opt.slice(0,n)].sort((a,b)=>a-b);};
+const GV={1:[()=>({K:[0,8],S:[4,12]}),()=>({K:[0,8,R([6,10,14])].sort((a,b)=>a-b),S:[4,12]})],
+  2:[()=>({K:[0,8],S:[4,12],C:GV_EVEN})],
+  3:[()=>({K:gvKick3(),S:[4,12],C:GV_EVEN})],
+  4:[()=>({K:[0,8],S:[4,12],C:GV_ALL}),()=>({K:gvKick3(),S:[4,12],C:GV_ALL})],
+  5:[()=>({K:GV_Q,P:[4,12]}),()=>({K:GV_Q,P:[4,12],O:GV_OFF}),()=>({K:GV_Q,P:[4,12],C:GV_Q,O:GV_OFF})]};
+const gvHat=p=>{const c=gridSteps(p,'C').join('.'),o=gridSteps(p,'O').join('.'),C={'':'0','0.2.4.6.8.10.12.14':'8',[GV_ALL.join('.')]:'16','0.4.8.12':'4'}[c]||c;return C+(o?(o==='2.6.10.14'?'+o':'+o'+o):'');};
+const gvKey=(L,p)=>`gv-${L}-${gridSteps(p,'K').join('.')}-${gvHat(p)}`;
+const gvLabel=p=>GRID_ROWS.filter(v=>p.lanes[v]&&p.lanes[v].includes('x')).map(v=>GRID_NAME[v].toLowerCase()+' '+gridSteps(p,v).map(i=>i+1).join(' ')).join(' · ');
+const GV_SW={};   /* outside a session (the sweep, the notes) the patterns are kept here */
+function gvSpec(L,x){const gens=GV[L],pat=i=>{const C=(typeof GR!=='undefined'&&GR)?(GR.pc||(GR.pc={})):(GV_SW[L]||(GV_SW[L]={}));return C[i]||(C[i]=gridPat(gens[i%gens.length]()));};
+  return Object.assign({voices:true,bar:k=>{const p=pat(Math.floor(k/8));return gridBar(p,{key:gvKey(L,p),label:gvLabel(p)});},key:k=>{const p=pat(Math.floor(k/8));return gvKey(L,p);}},x||{});}
+/* the round form of a level (the sweep, levelAvail): one pattern as a tap question */
+function gvQ(L,gi){return ()=>{const p=gridPat(GV[L][gi]()),hits=gridHits(p),on=[...new Set(hits.map(x=>x.o))];
+  return T({key:gvKey(L,p),label:gvLabel(p),bpm:80,len:4,onsets:on,voices:hits,prompt:'Play the groove on the pads, one pad for each sound.',visual:gridSVG(p),answerText:gvLabel(p),explain:`The groove: ${gvLabel(p)} (steps counted from 1).`,hint:'Kick and snare first, alone; then add the hats.'});};}
+/* ---- Hands: three levels; the hand matters ---- */
+const hdAlt=(steps,first='R')=>{const a=Array(16).fill('.'),h=Array(16).fill('.');let r=first==='R';steps.forEach(s=>{a[s]='x';h[s]=r?'R':'L';r=!r;});return {steps:16,bars:1,lanes:{C:a.join('')},hands:{C:h.join('')}};};
+const hdOne=(steps,hand)=>{const p=gridPat({C:steps});p.hands={C:p.lanes.C.replace(/x/g,hand)};return p;};
+const hdSteady=(hatHand)=>{const rd=rhyBar(['q','ee','r','re','qe','h'],1,false,4),sn=rd.on.map(o=>Math.round(o*4)),other=hatHand==='R'?'L':'R',p=gridPat({C:GV_EVEN,S:sn});p.hands={C:p.lanes.C.replace(/x/g,hatHand),S:p.lanes.S.replace(/x/g,other)};return p;};
+const HD={1:[()=>hdAlt(GV_EVEN),()=>hdAlt(GV_ALL)],2:[()=>hdOne(GV_EVEN,'R'),()=>hdOne(GV_ALL,'R'),()=>hdOne(GV_EVEN,'L'),()=>hdOne(GV_ALL,'L')],3:[()=>hdSteady('R'),()=>hdSteady('L')]};
+const hdIs16=p=>gridSteps(p,'C').length===16;
+function hdSpec(L,x){const gens=HD[L],per=L===3?1:8,pat=k=>{const i=L===3?Math.floor(k/8):Math.floor(k/per);const C=(typeof GR!=='undefined'&&GR)?(GR.pc||(GR.pc={})):(GV_SW['h'+L]||(GV_SW['h'+L]={}));const kk=L===3?k:i;return C[kk]||(C[kk]=gens[i%gens.length]());};
+  return Object.assign({voices:true,useHand:true,bar:k=>gridBar(pat(k),{label:L===3?'steady hat in the '+(Math.floor(k/8)%2?'left':'right')+' hand':''})},x||{});}
+function hdQ(L,gi){return ()=>{const p=HD[L][gi](),hits=gridHits(p),on=[...new Set(hits.map(x=>x.o))],what=gridHits(p).map(x=>x.h).join('');
+  return T({key:`hd-${L}-${gi}-${p.lanes.C}${p.lanes.S?'-'+p.lanes.S:''}`,label:`${L===3?'steady hat and snare':'closed hat'} ${what.slice(0,16)}`,bpm:72,len:4,onsets:on,voices:hits,prompt:'Play it on the pads, each hit with its hand.',visual:gridSVG(p),answerText:what,explain:'R = a pad in columns 3 or 4, L = a pad in columns 1 or 2.',hint:'Slowly, and say the hands out loud.'});};}
+
+/* ---- Beat Lab: write a beat on the grid (ui 'grid'): q.grid = {start: the pattern shown at first, edit: the lanes you may change}; q.answer = the right pattern ---- */
+const blCode=p=>GRID_ROWS.filter(v=>p.lanes[v]&&p.lanes[v].includes('x')).map(v=>v.toLowerCase()+gridSteps(p,v).join('.')).join('-');
+const blClone=p=>({steps:p.steps,bars:p.bars||1,lanes:Object.assign({},p.lanes)});
+const blTo8=p=>{const out={steps:8,bars:1,lanes:{}};for(const v in p.lanes)out.lanes[v]=[...p.lanes[v]].filter((c,i)=>i%2===0).join('');return out;};
+const blEmpty=(p,vs)=>{const q=blClone(p);vs.forEach(v=>{q.lanes[v]='.'.repeat(p.steps);});return q;};
+const BL_HATS=[['eighths',()=>({C:GV_EVEN})],['quarters',()=>({C:GV_Q})],['off-beats only',()=>({C:GV_OFF})],['sixteenths',()=>({C:GV_ALL})],['eighths with one open hat',()=>{const s=R([6,14]);return {C:GV_EVEN.filter(x=>x!==s),O:[s]};}]];
+/* the instructions of level 3, each applied by code to make the answer; ok(p) = it can be asked of this beat */
+const BL_OPS={
+  move3:{t:'Move the kick on beat 3 to the “and” of 2.',ok:p=>gridHas(p,'K',8)&&!gridHas(p,'K',6),f:L=>{L.K=L.K.slice(0,6)+'x.'+'.'+L.K.slice(9);}},
+  add4:{t:'Add a kick on the “and” of 4.',ok:p=>!gridHas(p,'K',14),f:L=>{L.K=L.K.slice(0,14)+'x'+L.K.slice(15);}},
+  hatq:{t:'Take the hats down to quarter notes.',ok:p=>gridSteps(p,'C').join()!==GV_Q.join(),f:L=>{L.C=gridPat({C:GV_Q}).lanes.C;}},
+  hat16:{t:'Double the hats to sixteenths.',ok:p=>gridSteps(p,'C').length<16,f:L=>{L.C='x'.repeat(16);}},
+  open4:{t:'Open the hat on the “and” of 4.',ok:p=>gridHas(p,'C',14),f:L=>{L.C=L.C.slice(0,14)+'.'+L.C.slice(15);L.O=L.O.slice(0,14)+'x'+L.O.slice(15);}},
+  half:{t:'Half-time: the snare moves to beat 3 alone (a kick there goes).',ok:p=>gridSteps(p,'S').join()!=='8',f:L=>{L.S=gridPat({S:[8]}).lanes.S;L.K=L.K.slice(0,8)+'.'+L.K.slice(9);}},
+  floor:{t:'Four on the floor: the kick on every beat.',ok:p=>gridSteps(p,'K').join()!==GV_Q.join(),f:L=>{L.K=gridPat({K:GV_Q}).lanes.K;}}};
+const blOp=(p,op)=>{const q=blClone(p);if(!q.lanes.O)q.lanes.O='.'.repeat(16);BL_OPS[op].f(q.lanes);return q;};
+function blQ(L,o){return ()=>{let base,ans,start,edit,what,key,bpm=80,reps=2,show=true;
+  if(L===1){base=blTo8(gridPat(GV[3][0]()));ans=base;start=blEmpty(base,['K','S']);edit=['K','S'];what='Write the kick and the snare you hear. The hats are given.';key=`bl-1-${blCode(base)}`;}
+  else if(L===2){const [hn,hf]=R(BL_HATS),ks=GV[1][Math.random()<0.5?0:1]();base=gridPat(Object.assign({},ks,hf()));if(!base.lanes.O)base.lanes.O='.'.repeat(16);if(!base.lanes.C)base.lanes.C='.'.repeat(16);ans=base;start=blEmpty(base,['C','O']);edit=['C','O'];what='Write the hats you hear (a hat cell: click once for closed, twice for open, a third time for nothing). The kick and the snare are given.';key=`bl-2-${blCode(base)}`;}
+  else{let p,ops;for(let t=0;t<200;t++){p=gridPat(GV[R([2,3])][0]());ops=Object.keys(BL_OPS).filter(k=>BL_OPS[k].ok(p)&&(!o||!o.op||o.op===k));if(ops.length)break;}const op=R(ops);base=blClone(p);base.lanes.O='.'.repeat(16);ans=blOp(base,op);start=blClone(base);edit=['C','O','S','K'];what=`<b>${BL_OPS[op].t}</b> Edit the grid (a hat cell: once closed, twice open, a third time nothing).`;key=`bl-3-${op}-${blCode(base)}`;reps=1;}
+  const lanes=edit.reduce((a,v)=>(a[v]=ans.lanes[v],a),{});
+  return {ui:'grid',factor:Infinity,key,label:`${L===3?key.split('-')[2]+': ':''}${gvLabel(L===3?base:ans)}`,grid:{start,edit,steps:ans.steps},answer:lanes,full:ans,
+    prompt:`${what}${L<3?` You hear it twice after one bar of clicks; press <b>Play again</b> (or P) to hear it again.`:' You hear the beat as it is now.'}`,
+    visual:'',audio:()=>gridPlay(L===3?base:ans,bpm,reps,true),answerText:gvLabel(ans),explain:`The right grid: ${gvLabel(ans)} (steps counted from 1${ans.steps===8?', in eighth notes':''}).`,hint:L===1?'Listen for the kick alone first: where in the bar does the low sound fall? Then the snare.':L===2?'Count the hats against the click: one a click, two, four, or only between the clicks?':'Change only what the instruction names.'};};}
+function blCheck(q,given){if(!given)return false;return q.grid.edit.every(v=>(given[v]||'')===(q.answer[v]||''));}
+function blDiff(q,given){const m={};q.grid.edit.forEach(v=>{const a=q.answer[v]||'',g=(given&&given[v])||'';for(let i=0;i<a.length;i++){if(a[i]==='x'&&g[i]!=='x')m[v+':'+i]='miss';else if(a[i]!=='x'&&g[i]==='x')m[v+':'+i]='extra';}});return m;}
+/*BEATS_END*/
+const GAMES=[
+ {id:'grooves',cat:'rhythm',tap:true,voices:true,name:'Grooves',area:'Beats on the pads · the step grid',desc:'Play a beat on the pads, read from the step grid: kick and snare, then eighth-note hats, kick variations, sixteenth-note hats and four on the floor. Each pattern is held for eight bars, then the next is drawn. One pad for each sound; the pad keys stand in for the pads.',levels:[
+  {n:'Kick and snare',d:'Kick on 1 and 3, snare on 2 and 4; then one more kick',g:[gvQ(1,0),gvQ(1,1)],c:gvSpec(1,{tp:[70,100,80,'Kick and snare alone: room to place each sound where it belongs.'],note:'Kick on beats 1 and 3, snare on 2 and 4. The second pattern adds a kick on the “and” of 2, 3 or 4.'})},
+  {n:'Eighth-note hats',d:'The backbeat with closed hats on every eighth',g:[gvQ(2,0)],c:gvSpec(2,{tp:[70,100,80,'Eighth-note hats over the backbeat: the hand on the hats sets the pace.'],note:'Closed hats on every eighth note, kick on 1 and 3, snare on 2 and 4.'})},
+  {n:'Kick variations',d:'Snare on 2 and 4, hats on every eighth; the kick moves',g:[gvQ(3,0)],c:gvSpec(3,{tp:[70,100,76,'The kick moves while the hats stay even: a little slower than level 2.'],note:'The kick is always on 1, plus one to three of the “and” of 2, beat 3, the “and” of 3 and the “and” of 4.'})},
+  {n:'Sixteenth-note hats',d:'Closed hats on all sixteen steps; kick and snare as before',g:[gvQ(4,0),gvQ(4,1)],c:gvSpec(4,{tp:[56,84,63,'Sixteenth-note hats: four hits a beat from one hand, so the click is slower.'],note:'Hats on every sixteenth: kick and snare as in level 1, then as in level 3.'})},
+  {n:'Four on the floor',d:'Kick on every beat, clap on 2 and 4; then the open hat on the off-beats',g:[gvQ(5,0),gvQ(5,1),gvQ(5,2)],c:gvSpec(5,{tp:[100,126,108,'Four on the floor lives at dance tempos; the open hat on the off-beat still has to close in time.'],note:'Kick on every beat and clap on 2 and 4; then the open hat on every off-beat; then closed hats on the beats as well.'})}]},
+ {id:'hands',cat:'rhythm',tap:true,voices:true,name:'Hands',area:'Touch and control · two hands on the pads',desc:'The hands that play the beats: hand to hand evenly, two fingers of one hand, and one hand steady while the other moves. The hand of a pad is its column: 1 and 2 left, 3 and 4 right.',levels:[
+  {n:'Hand to hand, even',d:'Closed hat, right and left in turn: eighths, then sixteenths; every hit at the same loudness',g:[hdQ(1,0),hdQ(1,1)],c:hdSpec(1,{even:true,tp:[60,100,72,'Hand to hand, evenly: a tempo at which every hit can be the same.'],note:'R L R L on the closed-hat pads (right: pad 8, left: pad 5). A bar is clean only when its hits stay within the evenness band of the run.'})},
+  {n:'Two fingers of one hand',d:'Eighths, then sixteenths, on the right closed-hat pad only; then on the left only',g:[hdQ(2,0),hdQ(2,1),hdQ(2,2),hdQ(2,3)],c:hdSpec(2,{tp:[60,100,72,'Eighth notes with one hand; the sixteenths are played slower, at about three quarters of this tempo.'],bpm2:(bar,b0)=>Math.floor(bar/8)%2===1?Math.round(b0*56/72):b0,note:'One pad, one hand: alternate the index and middle finger. The app cannot see fingers: it hears the hits. The sixteenths come at about three quarters of the tempo.'})},
+  {n:'One hand steady, the other moves',d:'Steady eighths on a closed-hat pad; the other hand reads the snare; then the hands exchanged',g:[hdQ(3,0),hdQ(3,1)],c:hdSpec(3,{tp:[60,100,72,'One hand on autopilot under a reading hand: slow enough to read the snare a bar ahead.'],note:'Eight bars with the hat in the right hand and the snare in the left, then eight the other way round.'})}]},
+ {id:'beatlab',cat:'rhythm',name:'Beat Lab',area:'Write a beat on the grid · screen',desc:'Write a beat on the step grid: the kick and snare you hear, the hats you hear, and a given beat changed by one instruction. Untimed.',levels:[
+  {n:'Write the kick and snare you hear',d:'A beat heard twice after a bar of clicks: the hats are given, write the kick and the snare (eighth notes)',g:[blQ(1)]},
+  {n:'The hats',d:'Kick and snare given: write the hat row you hear (sixteen steps)',g:[blQ(2)]},
+  {n:'Vary a beat',d:'A beat is shown and heard; change it as one instruction says',g:[blQ(3)]}]},
+ {id:'pulse',cat:'rhythm',tap:true,name:'Pulse & Feel',area:'Subdivision, the click, time feel',desc:'Quarters, eighths, triplets and sixteenths on the click. Then the swing levels, with a walking bass and a hi-hat in place of the click: the hi-hat on 2 and 4, on 4 only, you as the hi-hat, the band dropping out, swing eighths. Then accents, playing ahead of and behind the beat on purpose, and the two ends of the tempo range. Tap, or strum muted strings.',levels:[
   {n:'On the click',d:'Quarter notes on every click',g:[tapClickQ(2)],c:cSub(1,{tp:[60,100,80,'Quarter notes: the comfortable middle of the pulse range, where sounds are 0.6 to 1 second apart.']})},
   {n:'Eighths',d:'Two per click: count 1 & 2 &',g:[subdivQ('8ths')],c:cSub(2,{tp:[60,100,70,'Eighth notes: slow enough that the off-beat can be placed exactly, not guessed.']})},
   {n:'Triplets',d:'Three per click: 1 trip-let',g:[subdivQ('trip')],c:cSub(3,{tp:[60,90,70,'Three even notes a beat stay controllable up to about 90.']})},
@@ -1546,7 +1654,7 @@ function start(gid,L){if(grooveSpec(gid,L))return grooveStart(gid,L);const g=G(g
 let IDLE_T=null;const IDLE_MS=120000;
 function idleCheck(){if(!S||!S.endless||view.name!=='play'){clearInterval(IDLE_T);return;}if(S.listening||S.playing||S.loading||S.scanning)S.lastAct=Date.now();
   if(Date.now()-S.lastAct>IDLE_MS){S.idleEnd=true;quit();}}
-function nextQ(){clearTimeout(autoT);if(S.i>=S.round)return finish();if(S.endless&&S.i&&S.i%24===0)S.used.clear();S.diag='';S.q=pickQ(S.gid,S.L);S.used.add(S.q.key);S.hinted=false;S.locked=false;S.acc=0;S.spell=S.q.ui==='spell'&&S.q.given&&S.q.given.every((v,i)=>v===S.q.answer[i])?S.q.given.slice():[];S.rw={ev:[],dot:false,rest:false,tie:false,trip:0,tsum:0,msg:''};S.rwRes=null;S.sel=new Set();S.listening=false;S.micResult=null;S.tapResult=null;S.live=[];S.micMsg='';LAST_TAKE=null;S.playing=false;S.tapping=false;tapAbort();
+function nextQ(){clearTimeout(autoT);if(S.i>=S.round)return finish();if(S.endless&&S.i&&S.i%24===0)S.used.clear();S.diag='';S.q=pickQ(S.gid,S.L);S.used.add(S.q.key);S.hinted=false;S.locked=false;S.acc=0;S.spell=S.q.ui==='spell'&&S.q.given&&S.q.given.every((v,i)=>v===S.q.answer[i])?S.q.given.slice():[];if(S.q.ui==='grid')S.grid=blClone(S.q.grid.start);S.rw={ev:[],dot:false,rest:false,tie:false,trip:0,tsum:0,msg:''};S.rwRes=null;S.sel=new Set();S.listening=false;S.micResult=null;S.tapResult=null;S.live=[];S.micMsg='';LAST_TAKE=null;S.playing=false;S.tapping=false;tapAbort();
   S.limit=(LIMITS[G(S.gid).limit]||LIMITS.std).s*(S.q.factor||1)*1000;S.untimed=!isFinite(S.limit);S.qt=performance.now();S.replays=0;S.loading=false;render();
   // a played question has no prompt sound: cut the last answer's sound and listen at once, or the first notes fall into the wait
   S.scanning=false;
@@ -1565,8 +1673,8 @@ const fmtClock=ms=>{const s=Math.floor(ms/1000);return `${Math.floor(s/60)}:${St
 const selArr=()=>[...S.sel].map(k=>{const [s,f]=k.split('-').map(Number);return {s,f};});
 function gradeSet(ans,g){const key=x=>x.s+'-'+x.f,A=new Set(ans.map(key)),G=new Set(g.map(key));const hit=[...G].filter(k=>A.has(k)).length;return {hit,wrong:G.size-hit,miss:A.size-hit};}
 function huntGrade(q,g){if(!q.alts)return gradeSet(q.answer,g);let best=null;for(const alt of q.alts){const r=gradeSet(alt,g);if(!best||r.wrong+r.miss<best.r.wrong+best.r.miss)best={r,alt};}q.answer=best.alt;return best.r;}
-function check(q,given){if(q.ui==='tap'){const r=tapGrade(q,given||[]);S.tapResult=r;return r.ok;}if(given===null)return false;if(q.ui==='multi'){const r=huntGrade(q,given);return r.wrong===0&&r.miss===0;}if(q.ui==='pc')return given===q.answer;if(q.ui==='fret')return q.valid(given.s,given.f);if(q.ui==='spell')return spCheck(q,given);if(q.ui==='rhywrite'){const r=melGrade(q,given);S.rwRes=r;return r.ok;}return given===q.answer||!!(q.also&&q.also.includes(given));}   /* q.also: other choices that are true as well (Hear the Mode: a ♭VI brings ♭6 and ♭3) */
-function givenText(q,given){if(q.ui==='tap'){const r=S.tapResult||tapGrade(q,given||[]);return `${r.hits}/${r.n} on time${r.extra.length?', '+r.extra.length+' extra':''}`;}if(given===null)return 'no answer (time)';if(q.ui==='multi'){const r=huntGrade(q,given);return `${r.hit} of ${q.answer.length}${r.wrong?`, plus ${r.wrong} wrong`:''}`;}if(q.ui==='pc')return PCN[given];if(q.ui==='fret')return `string ${given.s}, fret ${given.f}`;if(q.ui==='spell')return q.tokMusic?tokWords(given):given.join(' ');if(q.ui==='rhywrite')return rhyText(given,q.wu)+(q.mel?' · '+(given||[]).filter(e=>!e.rest).map(e=>e.p||'?').join(' '):'');return given;}
+function check(q,given){if(q.ui==='tap'){const r=tapGrade(q,given||[]);S.tapResult=r;return r.ok;}if(given===null)return false;if(q.ui==='multi'){const r=huntGrade(q,given);return r.wrong===0&&r.miss===0;}if(q.ui==='pc')return given===q.answer;if(q.ui==='fret')return q.valid(given.s,given.f);if(q.ui==='spell')return spCheck(q,given);if(q.ui==='rhywrite'){const r=melGrade(q,given);S.rwRes=r;return r.ok;}if(q.ui==='grid')return blCheck(q,given);return given===q.answer||!!(q.also&&q.also.includes(given));}   /* q.also: other choices that are true as well (Hear the Mode: a ♭VI brings ♭6 and ♭3) */
+function givenText(q,given){if(q.ui==='tap'){const r=S.tapResult||tapGrade(q,given||[]);return `${r.hits}/${r.n} on time${r.extra.length?', '+r.extra.length+' extra':''}`;}if(given===null)return 'no answer (time)';if(q.ui==='multi'){const r=huntGrade(q,given);return `${r.hit} of ${q.answer.length}${r.wrong?`, plus ${r.wrong} wrong`:''}`;}if(q.ui==='pc')return PCN[given];if(q.ui==='fret')return `string ${given.s}, fret ${given.f}`;if(q.ui==='spell')return q.tokMusic?tokWords(given):given.join(' ');if(q.ui==='grid')return q.grid.edit.map(v=>GRID_NAME[v].toLowerCase()+' '+(gridSteps({lanes:given||{}},v).map(i=>i+1).join(' ')||'none')).join(' · ');if(q.ui==='rhywrite')return rhyText(given,q.wu)+(q.mel?' · '+(given||[]).filter(e=>!e.rest).map(e=>e.p||'?').join(' '):'');return given;}
 /* one more note of a spelled chord; the answer goes in when all are there */
 /* the rhythm writer: one value appended at the writing point; dot, rest and tie are one-shot, the triplet stays on until its group adds up to whole beats */
 const rwLen=()=>S.rw.ev.reduce((s,e)=>s+e.d,0),rwFull=()=>Math.abs(rwLen()-S.q.bars*S.q.meter)<1e-6;
@@ -1676,7 +1784,7 @@ function tempoAdvice(gid,L){if(gid==='sightread'||gid==='chartread'){const lv=GB
   return {lo:40,hi:60,start:50,why:'Six notes a beat: only a slow click leaves room for them.',unit};}
 function levelBpm(gid,L){const g=G(gid),o=g.opts||{},v=o.bpmL&&o.bpmL[L],a=tempoAdvice(gid,L);return v||(a?a.start:o.bpm||MIC_DEF.bpm);}
 const grooveSpec=(gid,L)=>{const lv=GBY[gid]&&GBY[gid].levels[L-1];return lv&&lv.c?lv.c:null;};
-function grooveStart(gid,L){const x=GBY[gid],g=G(gid),o=Object.assign({},MIC_DEF,g.opts||{}),mic=guitarMode(gid);   /* GR.mic = played on the pads */if(mic)padInit();let c=grooveSpec(gid,L);
+function grooveStart(gid,L){const x=GBY[gid],g=G(gid),o=Object.assign({},MIC_DEF,g.opts||{}),mic=guitarMode(gid);   /* GR.mic = played on the pads */if(mic)padInit();PADS.keysOn=!!(x.voices&&!mic);   /* Grooves and Hands on the keys: the pad keys */kitLoad();let c=grooveSpec(gid,L);
   /* a level may alternate between specs from one session to the next (alt): 5/4 one time, 3/8 the next; a list of changing-meter patterns */
   if(c.alt){g.altN=g.altN||{};const k=g.altN[L]=((g.altN[L]||0)+1);c=Object.assign({},c,c.alt[k%c.alt.length]);delete c.alt;}
   /* a road map (chart): the written bars stay on the page; the bars expected are the chart unrolled, again and again */
@@ -1690,6 +1798,7 @@ function grooveStart(gid,L){const x=GBY[gid],g=G(gid),o=Object.assign({},MIC_DEF
 function grooveBars(ahead){while(GR.bars.length<GR.bi+ahead){const k=GR.bars.length;if(!GR.beats[k*GR.M])break;const bar=GR.c.bar(k,GR.M);GR.bars.push(bar);
   /* two hands (Two Hands game): bar.on is the right hand (J), bar.on2 the left (F); each expected hit carries its hand and only that key can answer it */
   const mk=(o,h,evs)=>{const bi=k*GR.M+Math.floor(o+1e-6),frac=o-Math.floor(o+1e-6),bt=GR.beats[bi];if(!bt)return null;const ow=Math.abs(frac-0.67)<1e-6?Math.floor(o+1e-6)+0.5:o,ev=(evs||[]).find(e=>!e.rest&&(Math.abs(e.t-o)<1e-6||Math.abs(e.t-ow)<1e-6));   /* a swung “and” sounds at .67 and is written at .5: without this a long note starting there was never length-judged (19 Nov 2026) */return {t:bt.t+frac*bt.dur,bar:k,o,h,hit:null,off:null,tap:null,lv:null,dur:ev?ev.d:null,len:null,acc:GR.c.acc?(GR.c.acc(k,Math.floor(o+1e-6),frac)?1:0):(bar.acc&&bar.acc.some(a=>Math.abs(a-o)<1e-6)?1:0)};};
+  if(bar.hits){GR.onsets.push(...bar.hits.map(x=>{const r=mk(x.o,x.h,null);if(r){r.v=x.v;r.dur=null;}return r;}).filter(Boolean).sort((p,q)=>p.t-q.t));continue;}   /* Rythmic: hits with a voice (and a hand) */
   GR.onsets.push(...(bar.on||[]).map(o=>mk(o,'R',bar.ev)).concat((bar.on2||[]).map(o=>mk(o,'L',bar.ev2))).filter(Boolean).sort((p,q)=>p.t-q.t||(p.h<q.h?1:-1)));}}
 /* the notation options of the running session, and the width of one beat on the staff (an eighth-note meter draws its beats closer) */
 const gBW=()=>(GR&&GR.c.bw)||76,gPer=()=>GR.c.per||(GR.M<=3&&!GR.c.sub?4:2),gNot=()=>({meter:GR.M,ts:GR.c.ts||(GR.c.subTs?GR.c.subTs[0]:undefined),noTup:GR.c.noTup,groups:GR.c.groups,bw:gBW(),sub:GR.c.sub,subTs:GR.c.subTs});
@@ -1733,9 +1842,11 @@ function grooveSched(now){const c=Piano.ac(),o=c.currentTime-performance.now()/1
     if(band){const ln=GR.bl[b.bar]||(GR.bl[b.bar]=gWalk(b.bar));Piano.note(ln[b.b%4],Math.max(0,r),b.dur/1000*0.9,0.8);}
     if(b.click){if(bk&&!bk.tick)gHat(r,0.5);else Piano.tick(Math.max(0,r),GR.c.accBeat?!!GR.c.accBeat(b.b):b.b===0);}
     if(b.extra)b.extra.forEach(f=>{if(bk&&!bk.tick)gHat(r+f*b.dur/1000,0.5);else Piano.note(79,Math.max(0,r+f*b.dur/1000),0.18,0.55);});}}
-function grooveMatch(t,lv,press,hand){if(!GR||!GR.started||GR.done)return;GR.lastAct=performance.now();   /* any tap or strum keeps the session going */const tol=grooveTol(),mine=o=>!hand||!o.h||o.h===hand;if(t<-tol)return;   /* during the count-in nothing is expected and nothing counts */let best=null,bd=1e9;for(let i=Math.max(0,GR.res-4);i<GR.onsets.length;i++){const o=GR.onsets[i];if(!mine(o)||o.hit!==null)continue;if(o.t>t+tol)break;const d=Math.abs(t-o.t);   /* 26 Nov 2026: an onset already answered is skipped, not the end of the search. It ended the search, so the nearest note was never looked for and a tap went to the first unanswered note within reach: after one missed note in a dense bar (sixteenths at 60: the window is a whole sixteenth), every following tap was credited to the note before it, a sixteenth late */if(d<bd&&d<=tol){bd=d;best=o;}}
+function grooveMatch(t,lv,press,hand,voice){if(!GR||!GR.started||GR.done)return;GR.lastAct=performance.now();   /* any tap or strum keeps the session going */const tol=grooveTol(),mine=o=>(!hand||!o.h||o.h===hand)&&(!voice||!o.v||o.v===voice);   /* Rythmic: a press answers only expected hits of its voice (and hand) */if(t<-tol)return;   /* during the count-in nothing is expected and nothing counts */let best=null,bd=1e9;for(let i=Math.max(0,GR.res-4);i<GR.onsets.length;i++){const o=GR.onsets[i];if(!mine(o)||o.hit!==null)continue;if(o.t>t+tol)break;const d=Math.abs(t-o.t);   /* 26 Nov 2026: an onset already answered is skipped, not the end of the search. It ended the search, so the nearest note was never looked for and a tap went to the first unanswered note within reach: after one missed note in a dense bar (sixteenths at 60: the window is a whole sixteenth), every following tap was credited to the note before it, a sixteenth late */if(d<bd&&d<=tol){bd=d;best=o;}}
   for(let i=Math.max(0,GR.res-6);i<GR.onsets.length&&!best;i++){const o=GR.onsets[i];if(o.t>t+tol)break;if(mine(o)&&o.hit===null&&Math.abs(t-o.t)<=tol){best=o;break;}}
   if(best){best.hit=true;best.off=Math.round(t-best.t);best.tap=t;best.lv=lv==null?null:lv;if(press&&GR.holdLen&&best.dur!=null&&best.dur>=GR_LEN.from)GR.heldOn=best;}else{GR.extras.push(t);grooveBreak(GR.bi+1);}}
+/* Hands 1: every hit of a bar within VEL.even of the median velocity of the run (the hits since the run began, this bar included) */
+function grooveEven(os,k){const run=GR.onsets.filter(o=>o.hit&&o.lv!=null&&o.bar>=Math.min(GR.holdFrom,k)&&o.bar<=k).map(o=>o.lv);if(!run.length)return true;const m=padMed(run);return os.every(o=>o.lv==null||Math.abs(o.lv-m)<=VEL.even);}
 /* the run of clean bars breaks: the next bar starts a new one */
 function grooveBreak(fromBar){if(GR.hold>=2&&typeof buddyGroove==='function')buddyGroove('break',GR.hold);GR.hold=0;GR.holdFrom=Math.max(GR.holdFrom,fromBar);}
 /* lengths (keyboard only): a note of a dotted quarter or longer must be held for at least 60 % of its length and let go before the next hit or rest */
@@ -1743,7 +1854,7 @@ const GR_LEN={min:.6,late:.35,from:1.5};   /* from: lengths are judged from this
 function grooveReleaseAt(t){const o=GR&&GR.heldOn;if(!o)return;GR.heldOn=null;const beat=60000/GR.bpm,held=(t-o.tap)/beat;grooveJudgeLen(o,held<GR_LEN.min*o.dur?'short':held>o.dur+GR_LEN.late?'long':'ok');}
 function grooveJudgeLen(o,res){if(o.len!==null)return;o.len=res;if(res!=='ok'){GR.lenBad++;grooveBreak(o.bar+1);}}
 function grooveRelease(){if(!GR||!GR.started)return;grooveReleaseAt(performance.now()-GR.t0-GR.lat);}
-function grooveHit(hand){if(!GR||!GR.started||GR.mic)return;   /* on the pads only a pad press answers */if(GR.c.hands&&!hand)return;   /* two-hand levels answer to F and J only */if(GR.heldOn)grooveRelease();grooveMatch(performance.now()-GR.t0-GR.lat,undefined,true,hand);const b=document.getElementById(hand==='L'?'gtapL':'gtap');if(b){b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),90);}}
+function grooveHit(hand){if(!GR||!GR.started||GR.mic||GR.c.voices)return;   /* on the pads only a pad press answers */if(GR.c.hands&&!hand)return;   /* two-hand levels answer to F and J only */if(GR.heldOn)grooveRelease();grooveMatch(performance.now()-GR.t0-GR.lat,undefined,true,hand);const b=document.getElementById(hand==='L'?'gtapL':'gtap');if(b){b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),90);}}
 function grooveLoop(){if(!GR||!GR.started||GR.done)return;GR.raf=requestAnimationFrame(grooveLoop);const now=performance.now()-GR.t0;grooveSched(now);
   if(!GR.raw&&now<3000){const l=outLat();if(l!==GR.lat){GR.lat=l;const el=document.getElementById('glat');if(el)el.textContent=`tap · click reaches you ${l} ms late, taps corrected by −${l} ms`;}}   /* the device reports its real latency only once audio is flowing */
   const tol=grooveTol();GR.bi=Math.max(0,Math.floor(now/((60000/GR.bpm)*GR.M)));grooveBars(Math.max(8,gPer()*4));
@@ -1752,7 +1863,7 @@ function grooveLoop(){if(!GR||!GR.started||GR.done)return;GR.raf=requestAnimatio
   while(GR.res<GR.onsets.length&&GR.onsets[GR.res].t+tol<now){const o=GR.onsets[GR.res];if(o.hit===null)o.hit=false;GR.res++;grooveRecord(o);}
   /* a bar is complete once its end (plus the tolerance) has passed: clean when every written hit landed, nothing extra, every length right */
   while(true){const k=GR.barDone,b0=GR.beats[k*GR.M],b1=GR.beats[(k+1)*GR.M];if(!b0||!b1||b1.t+tol>=now)break;const os=GR.onsets.filter(o=>o.bar===k);
-    const ok=os.every(o=>o.hit&&(!o.len||o.len==='ok')&&(!GR.mic||Math.abs(o.off-(GR.c.feel?GR.c.feel(k):0))<=PAD_ON))&&!GR.extras.some(x=>x>=b0.t-tol&&x<b1.t-tol);   /* on the pads a hit also has to land within PAD_ON ms of its click (of the asked placement on feel levels) */
+    const ok=os.every(o=>o.hit&&(!o.len||o.len==='ok')&&(!GR.mic||Math.abs(o.off-(GR.c.feel?GR.c.feel(k):0))<=PAD_ON))&&!GR.extras.some(x=>x>=b0.t-tol&&x<b1.t-tol)&&(!GR.c.even||grooveEven(os,k));   /* on the pads a hit also has to land within PAD_ON ms of its click (of the asked placement on feel levels) */
     if(ok&&k>=GR.holdFrom){if(GR.hold===0)GR.holdFrom=k;const inc=GR.c.sub?GR.c.sub.length:1,was=GR.hold;GR.hold+=inc;   /* a bar that holds several written bars (changing meters) counts as that many */GR.best=Math.max(GR.best,GR.hold);if(Math.floor(GR.hold/4)>Math.floor(was/4)&&typeof buddyGroove==='function')buddyGroove('hold',GR.hold);grooveUnlock();}else grooveBreak(k+1);GR.barDone++;}
   if(GR.c.feel){const f=GR.c.feel(GR.bi);if(f!==GR.feel){const l=grooveLean(16);if(GR.feel===0){if(l!==null)GR.base=l;}else GR.met[GR.feel]=l!==null&&GR.base!=null&&Math.abs(l-GR.base-GR.feel)<=GRV.lean;GR.feel=f;GR.feelAt=GR.res;grooveUnlock();}}   /* leaving the centre bars: remember where you sat; leaving ahead/behind bars: did the lean move as asked */   /* leaving the centre bars: remember where you sat */
   grooveStats();grooveDraw(now);if(now>GRV.max*1000)grooveEnd();else if(performance.now()-GR.lastAct>GRV.idle*1000){GR.idleEnd=true;grooveEnd();}   /* 25 Nov 2026: a session runs as long as you play; two minutes without a hit end it */}
@@ -1764,7 +1875,8 @@ function grooveRecord(o){const g=G(GR.gid),st=GR.stats;
   if(!o.hit||extraSince||(o.len&&o.len!=='ok'))grooveBreak(o.bar+1);   /* the run itself is counted in bars when each bar completes (grooveLoop) */
   GR.win.push(o.hit&&!extraSince?1:0);   /* history (accuracy): hit within tolerance, no extra hit; the standard is judged by the timing numbers and the hold */if(GR.win.length===8){const w=GR.win.every(Boolean)?1:0;GR.win=[];const h=g.hist[GR.L]||(g.hist[GR.L]=[]);h.push(w);if(h.length>20)h.shift();g.n++;if(w)g.c++;
     const md=GR.mic?'g':'s';g.hm=g.hm||{g:{},s:{}};const hm=g.hm[md][GR.L]||(g.hm[md][GR.L]=[]);hm.push(w);if(hm.length>20)hm.shift();g.lc=g.lc||{};const lc=g.lc[GR.L]||(g.lc[GR.L]={s:0,g:0});lc[md]++;
-    const hs8=GR.onsets.slice(Math.max(0,GR.res-8),GR.res).filter(x=>x.hit),offs=hs8.map(x=>x.off);{const bo=Object.assign({n:1,c:w},offs.length?{tn:1,dr:Math.round(offs.reduce((a,b)=>a+b,0)/offs.length),ab:Math.round(spread(hs8.map(adjOff)))}:{});dayAdd(g,bo);const ck=GR.ck||(GR.ck={n:0,c:0,tn:0,dr:0,ab:0});for(const k in bo)ck[k]+=bo[k];if(ck.n>=4){rlAdd(g,Object.assign({t:Date.now(),L:GR.L,m:GR.mic?'g':'s'},ck));GR.rlN=(GR.rlN||0)+1;GR.ck=null;}}if(offs.length){(g.pl||(g.pl=[])).push({t:Date.now(),k:K('groove-'+GR.L),lv:GR.L,ok:w,n:8,dr:Math.round(offs.reduce((a,b)=>a+b,0)/offs.length),ab:Math.round(spread(hs8.map(adjOff))),m:GR.mic?1:0});plTrim(g,GR.gid);}}
+    const hs8=GR.onsets.slice(Math.max(0,GR.res-8),GR.res).filter(x=>x.hit),offs=hs8.map(x=>x.off);{const bo=Object.assign({n:1,c:w},offs.length?{tn:1,dr:Math.round(offs.reduce((a,b)=>a+b,0)/offs.length),ab:Math.round(spread(hs8.map(adjOff)))}:{});dayAdd(g,bo);const ck=GR.ck||(GR.ck={n:0,c:0,tn:0,dr:0,ab:0});for(const k in bo)ck[k]+=bo[k];if(ck.n>=4){rlAdd(g,Object.assign({t:Date.now(),L:GR.L,m:GR.mic?'g':'s'},ck));GR.rlN=(GR.rlN||0)+1;GR.ck=null;}}if(GR.c.key){const kk=GR.c.key(o.bar),it=g.items[K(kk)]||(g.items[K(kk)]={n:0,c:0,w:0,h:0,ms:0,lv:GR.L,l:(GR.bars[o.bar]||{}).label||kk});it.n++;if(w)it.c++;else it.w++;}   /* Grooves: each pattern is an item (gv-<level>-<kick steps>-<hat code>) */
+    if(offs.length){(g.pl||(g.pl=[])).push({t:Date.now(),k:K(GR.c.key?GR.c.key(o.bar):'groove-'+GR.L),lv:GR.L,ok:w,n:8,dr:Math.round(offs.reduce((a,b)=>a+b,0)/offs.length),ab:Math.round(spread(hs8.map(adjOff))),m:GR.mic?1:0});plTrim(g,GR.gid);}}
   grooveUnlock();}
 /* what the unlock needs now: 64 in a row, tightness over them within the standard; feel levels also every ahead/behind target placed */
 /* tightness of a run when the bars differ in how many notes they hold (Pulse & Feel 5: quarters, eighths, triplets, sixteenths in turn). A player's lean is not
@@ -1805,11 +1917,15 @@ function grooveStrip(){const w0=Math.max(0,GR.bi-1),M=GR.M,ev=[],ch=[];let n=0;f
 /* which staff a session shows (11 Nov 2026, after a discussion with the user): the reading games use a page that stands still, like a printed part — you keep
    your own place and read ahead; Pulse and Comping keep the scrolling staff with the red line. opts.staff overrides ('page' | 'scroll'). On the page a faint
    marker can show the current bar (never the beat): opts.marker 'on' | 'off', or by level (on for the first levels, off from the syncopation levels up). */
-const grooveView=(gid=GR.gid)=>{const o=G(gid).opts||{};if(GR&&GR.gid===gid&&GR.chart)return 'page';   /* a road map is read on a page that stands still */if(GBY[gid].hands)return 'scroll';   /* two staves, one per hand, under the red line */return o.staff==='page'||o.staff==='scroll'?o.staff:(gid==='rhyread'||gid==='jazzrhy')?'page':'scroll';};
+const grooveView=(gid=GR.gid)=>{const o=G(gid).opts||{};if(GBY[gid].voices)return 'page';   /* Grooves, Hands: the step grid on a page */if(GR&&GR.gid===gid&&GR.chart)return 'page';   /* a road map is read on a page that stands still */if(GBY[gid].hands)return 'scroll';   /* two staves, one per hand, under the red line */return o.staff==='page'||o.staff==='scroll'?o.staff:(gid==='rhyread'||gid==='jazzrhy')?'page':'scroll';};
 const grooveMarker=()=>{const o=G(GR.gid).opts||{};if(GR.chart)return false;return o.marker==='on'||(o.marker!=='off'&&GR.L<=(GR.gid==='rhyread'?10:GR.gid==='jazzrhy'?3:99));};
 const GPAGE={per:2,slots:3,x0:62,bw:76};   /* three lines of two bars: large notes, six bars in view */
-function gpageSys(line){const M=GR.M,ev=[],ch=[];let n=0;for(let j=0;j<gPer();j++){const bar=GR.bars[line*gPer()+j];if(!bar)break;n=j+1;(bar.ev||[]).forEach(e=>ev.push({...e,t:e.t+j*M,tup:e.tup?e.tup+(line*gPer()+j+1)*100:undefined}));if(bar.chord)ch.push([j,bar.chord]);}
+function gpageSys(line){if(GR.c.voices)return gpageGrid(line);const M=GR.M,ev=[],ch=[];let n=0;for(let j=0;j<gPer();j++){const bar=GR.bars[line*gPer()+j];if(!bar)break;n=j+1;(bar.ev||[]).forEach(e=>ev.push({...e,t:e.t+j*M,tup:e.tup?e.tup+(line*gPer()+j+1)*100:undefined}));if(bar.chord)ch.push([j,bar.chord]);}
   const W=GPAGE.x0+gPer()*M*gBW()+12;return `${rhySVG(ev,gPer(),gNot())}${ch.map(([j,c])=>`<span class="gch" style="left:${(GPAGE.x0-8+j*M*gBW())/W*100}%">${c}</span>`).join('')}<i class="gbarmark" hidden></i><div class="gmarks"></div><span class="gbarno">${line*gPer()+1}</span>`;}
+/* the grid of one line of the page (two bars), with the marks of the hits after the fact and the timing trace under it */
+function gpageGrid(line){const W=GPAGE.x0+gPer()*GR.M*gBW()+12,bars=[];for(let j=0;j<gPer();j++){const b=GR.bars[line*gPer()+j];if(b)bars.push(b.pat);}if(!bars.length)return '<div class="ggrid"></div><div class="gtrow"></div>';
+  return `<div class="ggrid" data-line="${line}">${gridSVG(gridJoin(bars),{x0:GPAGE.x0,bw:gBW(),W})}</div><div class="gtrow"></div><i class="gbarmark" hidden></i><div class="gmarks"></div><span class="gbarno">${line*gPer()+1}</span>`;}
+const gridJoin=ps=>{const lanes={},vs=[...new Set(ps.flatMap(p=>Object.keys(p.lanes)))],hands={};vs.forEach(v=>{lanes[v]=ps.map(p=>p.lanes[v]||'.'.repeat(p.steps)).join('');if(ps.some(p=>p.hands&&p.hands[v]))hands[v]=ps.map(p=>(p.hands&&p.hands[v])||'.'.repeat(p.steps)).join('');});return {steps:ps[0].steps,bars:ps.length,lanes,hands};};
 function chartSys(line){const ch=GR.chart,M=GR.M,per=gPer(),ev=[];if(line*per>=ch.n)return '';for(let j=0;j<per&&line*per+j<ch.n;j++){const w=line*per+j;(ch.bars[w].ev||[]).forEach(e=>ev.push({...e,t:e.t+j*M,tup:e.tup?e.tup+(w+1)*100:undefined}));}
   return `${rhySVG(ev,per,Object.assign(gNot(),{signs:chartSigns(ch,line,per)}))}<div class="gmarks"></div>`;}
 function chartPage(){const ch=GR.chart,M=GR.M,per=gPer(),K=GPAGE.slots,W=GPAGE.x0+per*M*gBW()+12,len=ch.order.length,now=GR.started?performance.now()-GR.t0:-1,wOf=bar=>ch.order[bar%len];
@@ -1825,9 +1941,14 @@ function groovePage(){const pg=document.getElementById('gpage');if(!pg)return;if
     const mk=el.querySelector('.gbarmark'),on=s===slot&&GR.started&&now>=0&&grooveMarker();mk.hidden=!on;if(on){mk.style.left=(GPAGE.x0-14+(bi%gPer())*M*gBW())/W*100+'%';mk.style.width=M*gBW()/W*100+'%';}
     /* where each hit landed, drawn after the fact */
     const b0=want[s]*gPer(),os=GR.onsets.filter(o=>o.hit!==null&&o.bar>=b0&&o.bar<b0+gPer()),sig=os.length+'|'+GR.extras.length;if(el.dataset.sig!==sig){el.dataset.sig=sig;const beat=60000/GR.bpm,X=p=>(GPAGE.x0+p*gBW())/W*100;
-      el.querySelector('.gmarks').innerHTML=os.map(o=>{const p=(o.bar-b0)*M+o.o;if(!o.hit)return `<i class="gm miss" style="left:${X(p)}%"></i>`;return '';}).join('')+devTrace(os.filter(o=>o.hit).map(o=>({x:GPAGE.x0+((o.bar-b0)*M+o.o)*gBW(),v:devOf(o.off),ok:Math.abs(o.off)<=GR.std})),W)+GR.extras.map(t=>{const k=GR.beats.findIndex(b=>b.t<=t&&t<b.t+b.dur);if(k<0)return '';const b=GR.beats[k],p=(b.bar-b0)*M+b.b+(t-b.t)/b.dur;return p>=0&&p<gPer()*M?`<i class="gm extra" style="left:${X(p)}%"></i>`:'';}).join('');}}
+      if(GR.c.voices){gpageGridMarks(el,want[s],os,W);return;}el.querySelector('.gmarks').innerHTML=os.map(o=>{const p=(o.bar-b0)*M+o.o;if(!o.hit)return `<i class="gm miss" style="left:${X(p)}%"></i>`;return '';}).join('')+devTrace(os.filter(o=>o.hit).map(o=>({x:GPAGE.x0+((o.bar-b0)*M+o.o)*gBW(),v:devOf(o.off),ok:Math.abs(o.off)<=GR.std})),W)+GR.extras.map(t=>{const k=GR.beats.findIndex(b=>b.t<=t&&t<b.t+b.dur);if(k<0)return '';const b=GR.beats[k],p=(b.bar-b0)*M+b.b+(t-b.t)/b.dur;return p>=0&&p<gPer()*M?`<i class="gm extra" style="left:${X(p)}%"></i>`:'';}).join('');}}
   const cn=document.getElementById('gcount');if(cn){let h='';if(GR.started&&now<0&&GR.cin){const d=GR.beats[0].dur,k=Math.max(1,Math.min(M,Math.floor((now+GR.cin)/d)+1));h=Array.from({length:M},(_,i)=>`<b class="${i+1===k?'on':''}">${i+1}</b>`).join('')+'<span>count-in: come in at the top left</span>';}else if(!GR.started)h='<span>Read it through first. After the count-in, start at the top left and read down the page; when you reach the bottom, go back to the top: each line turns over to new music once you have left it.</span>';if(cn.dataset.h!==h){cn.dataset.h=h;cn.innerHTML=h;}}
   const sub=document.getElementById('gsub'),bar=GR.bars[bi],t=(GR.c.swing?'swing eighths':'');if(sub&&sub.textContent!==t)sub.textContent=t;}
+function gpageGridMarks(el,line,os,W){const b0=line*gPer(),bars=[];for(let j=0;j<gPer();j++){const b=GR.bars[b0+j];if(b)bars.push(b.pat);}if(!bars.length)return;const p=gridJoin(bars),spb=(p.steps||16)/4,marks={},vel={};
+  os.forEach(o=>{const i=Math.round(((o.bar-b0)*GR.M+o.o)*spb),k=o.v+':'+i;marks[k]=!o.hit?'miss':(GR.mic&&Math.abs(o.off)>PAD_ON)||(Math.abs(o.off)>GR.std*2)?'off':'ok';if(GR.c.even&&o.lv!=null)vel[k]=o.lv;});
+  const g=el.querySelector('.ggrid');if(g)g.innerHTML=gridSVG(p,{x0:GPAGE.x0,bw:gBW(),W,marks,vel:GR.c.even?vel:null});
+  const tr=el.querySelector('.gtrow');if(tr)tr.innerHTML=devTrace(os.filter(o=>o.hit).map(o=>({x:GPAGE.x0+((o.bar-b0)*GR.M+o.o)*gBW(),v:devOf(o.off),ok:Math.abs(o.off)<=GR.std})),W);
+  const mk=el.querySelector('.gmarks');if(mk)mk.innerHTML=GR.extras.map(t=>{const k=GR.beats.findIndex(b=>b.t<=t&&t<b.t+b.dur);if(k<0)return '';const b=GR.beats[k],q=(b.bar-b0)*GR.M+b.b+(t-b.t)/b.dur;return q>=0&&q<gPer()*GR.M?`<i class="gm extra" style="left:${(GPAGE.x0+q*gBW())/W*100}%"></i>`:'';}).join('');}
 function grooveNowHTML(){const S=RSTRIP.s,ts=(GR.c.ts||`${GR.M}/4`).split('/'),Y=46;if(grooveView()==='page'){GR.pg=null;return `<div class="gcount" id="gcount"></div><div class="gpage" id="gpage">${Array.from({length:GPAGE.slots},(_,s)=>`<div class="gsys" id="gsys${s}"></div>`).join('')}</div><div class="muted gsub" id="gsub"></div>`;}
   const clef=lab=>`<svg class="rhy" viewBox="0 0 ${RSTRIP.clefW} 96" style="display:block;width:${RSTRIP.clefW*S}px;height:${96*S}px">${[-2,-1,0,1,2].map(k=>`<line class="rh-line" x1="0" x2="${RSTRIP.clefW}" y1="${Y+k*8}" y2="${Y+k*8}"/>`).join('')}<line class="rh-bar" x1="6" x2="6" y1="${Y-16}" y2="${Y+16}"/>${rhyClef(Y,ts)}${lab?`<text x="8" y="14" class="rh-sw" style="font-weight:800;font-style:normal">${lab}</text>`:''}</svg>`,hn=GR.c.hands?2:1;
   return `<div class="gscroll" style="height:${96*S*hn}px"><div class="gstrip" id="gstrip">${grooveStrip()}</div><div class="gclef">${GR.c.hands?(GR.mic?clef('RIGHT · PAD COLUMNS 3–4')+clef('LEFT · PAD COLUMNS 1–2'):clef('RIGHT · J')+clef('LEFT · F')):clef('')}</div><canvas id="gfx" class="gfx"></canvas><i class="gline" style="left:${RSTRIP.clefW*S+RSTRIP.gap}px"></i></div><div class="muted gsub" id="gsub"></div>`;}
@@ -1868,7 +1989,7 @@ function grooveDraw(now){const cv=document.getElementById('gtl');if(!cv)return;c
   if(now<0&&GR.cin){const d=GR.beats[0].dur,k=Math.max(1,Math.min(GR.M,Math.floor((now+GR.cin)/d)+1));ctx.fillStyle=col('--brass');ctx.font='700 30px sans-serif';ctx.textAlign='center';ctx.fillText(Array.from({length:GR.M},(_,i)=>i+1===k?`[${i+1}]`:String(i+1)).join('   '),W/2,H/2+4);ctx.font='12px sans-serif';ctx.fillStyle=col('--muted');ctx.fillText('count-in: listen, come in on the next 1',W/2,H-6);}
   for(const t of GR.extras){if(t<x0-beat||t>x0+span+beat)continue;ctx.fillStyle=col('--bad');ctx.beginPath();ctx.arc(X(t),H/2-20,3,0,6.283);ctx.fill();}
   const nx=X(now);ctx.strokeStyle=col('--brass');ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(nx,4);ctx.lineTo(nx,H-16);ctx.stroke();}
-function grooveEnd(quiet){grooveWake(false);if(!GR)return;const g=G(GR.gid),st=GR.stats;cancelAnimationFrame(GR.raf);Piano.tickStop();hatStop();Piano.hush();GR.done=true;GR.started=false;
+function grooveEnd(quiet){grooveWake(false);PADS.keysOn=false;if(!GR)return;const g=G(GR.gid),st=GR.stats;cancelAnimationFrame(GR.raf);Piano.tickStop();hatStop();Piano.hush();GR.done=true;GR.started=false;
   const n=Math.floor(GR.res/8),wall=Date.now()-(GR.wall||Date.now());if(n>0){const c=(g.hist[GR.L]||[]).slice(-n).filter(Boolean).length;const dur=activeMs(wall,n*8);g.sessions.push({t:Date.now(),L:GR.L,n,c,ms:0,dur,wall,sc:0,mode:GR.mic?'play':'mark',groove:1});if(g.sessions.length>80)g.sessions.shift();g.time+=dur;}
   dayAdd(g,{dur:n>0?g.sessions.at(-1).dur||0:0,hold:GR.best});dayPrune(g);if(GR.ck&&GR.ck.n>=2){rlAdd(g,Object.assign({t:Date.now(),L:GR.L,m:GR.mic?'g':'s'},GR.ck));GR.rlN=(GR.rlN||0)+1;}if(GR.rlN&&g.rl&&g.rl.length){g.rl.at(-1).hold=GR.best;if(n>0)g.rl.at(-1).dur=g.sessions.at(-1).dur||0;}runDone(GR.gid,n>=4);const mt=grooveMeets(),sum={L:GR.L,hits:st.hits,n:st.n,t64:st.t64,l64:st.l64,best:GR.best,unlocked:GR.unlocked,extras:GR.extras.length,secs:Math.round(wall/1000),ht:mt.t,ht16:mt.t16,std:GR.std,feelOk:mt.feelOk,idle:!!GR.idleEnd};saveGame(GR.gid);const gid=GR.gid;GR=null;if(!quiet){view=GOALNAV?{name:'goal',k:GOALNAV.k,gid,sel:sum.L,gsum:sum}:{name:'lobby',gid,gsum:sum};render();window.scrollTo(0,0);}}
 /* ============ THE PATH (Nov 2026): one curriculum across the games ============
@@ -1884,17 +2005,33 @@ function grooveEnd(quiet){grooveWake(false);if(!GR)return;const g=G(GR.gid),st=G
    bass lines and chords, short progressions before the harmony of standards. C: three-note chords on the top strings before four-note grips, the note
    on top before colour, grips before harmonising a line. D: time before grips in time, cadences before the blues, the blues before standards. */
 /* THE GOALS (rebuilt 20 Nov 2026, user: “dissolve foundations… strict… an appendix under them… it's ok if different goals have the same levels… a logical and
-   realistic progression identifying which skills allow to execute the goals”). Five goals, five stages each. A stage's `steps` are the levels the goal cannot be
+   realistic progression identifying which skills allow to execute the goals”). Rythmic (2 Dec 2026): two provisional goals, any number of goals and stages. A stage's `steps` are the levels the goal cannot be
    done without ([gameId, from, to]); a game's steps inside one goal run on from level 1 without a gap, because a game's ladder opens in order. **A level may be in
    several goals**: passing it once moves every goal that has it. `more` = the appendix: levels that add to the goal and are not required ([gameId, from, to, why]).
    The session plan (28 sessions × 3 bubbles) is gone: the user did not use it. To change the tree, edit this table only. */
-const GOALS={};
-const GOAL_KEYS=[];
+const GOALS={
+ H:{n:'Hold it down',short:'Hold it down',col:'#d99a00',end:'Play a beat on the pads for as long as it is needed: every sound on its step, the hands even, the time steady. (Provisional: the first goal of Rythmic.)',stages:[
+  {n:'Touch and time',why:'Before a beat, the hands and the pulse: even hits from both hands, kick and snare on their steps, and quarters and eighths on the click.',steps:[['hands',1,1],['grooves',1,1],['pulse',1,2]]},
+  {n:'The backbeat',why:'The backbeat with hats over it and a kick that moves; one finger after another and one hand steady under the other; and the pulse divided every way, with swing and the backbeat over a band.',steps:[['grooves',2,3],['hands',2,3],['pulse',3,7]]},
+  {n:'Sixteenths and the floor',why:'Sixteenth-note hats and four on the floor, and the first work of two hands together: unison, alternating, stickings.',steps:[['grooves',4,5],['twohands',1,4]]}],
+  more:[['pulse',8,17,'the hi-hat on 2 and 4 by yourself, the band dropping out, accents, playing ahead of and behind the beat'],['twohands',5,19,'two lines at once, polyrhythms, the backbeat, the ride pattern, clave and bossa in two hands'],['rhyread',1,31,'reading rhythm, from whole notes to changing meters and accents'],['jazzrhy',1,11,'the rhythms of jazz'],['aksak',1,14,'uneven meters']]},
+ T:{n:'Take it down',short:'Take it down',col:'#7fa6e8',end:'Hear a beat and write it on the grid: kick, snare and hats on their steps. (Provisional.)',stages:[
+  {n:'Values and the first beats',why:'What the notes and their counts are, the first bars of rhythm written from hearing, and the kick and snare of a beat written on the grid.',steps:[['rhytheory',1,3],['rhydict',1,2],['beatlab',1,1]]},
+  {n:'The whole beat',why:'Off-beats, ties and dots taken down, the hats written by ear, and a beat changed on purpose.',steps:[['rhydict',3,4],['beatlab',2,3]]}],
+  more:[['rhydict',5,16,'meters, syncopation, triplets, sixteenths, swing and two bars by ear'],['rhytheory',4,8,'counting, swing vocabulary, the road map of a chart, accents and articulation']]}};
+const GOAL_KEYS=['H','T'];
 /* WHERE A STEP FITS (20 Nov 2026, user: “on each goal level a circled i… explain where it fits within the framework of the goal, like a Berklee teacher”).
    Per goal: `parts` = the elements the goal is made of ([key, name, what it is]); `steps['gameId:from']` = [part key, what these levels give the goal].
    Shown by the ⓘ on every box of the tree and every step of a goal page (`goalInfo`, `itipHTML`, `#itip`). The sweep checks one entry per step, a valid part,
    every part used. When a step of GOALS changes, change its entry here. */
-const GOAL_WHY={};
+const GOAL_WHY={
+ H:{parts:[['hands','The hands','even hits from both hands and from two fingers of one hand, and one hand steady under the other'],['beat','The beat','each sound of a beat on its step: kick, snare, hats, the open hat'],['time','Time','a pulse steady enough to hold eight bars, divided every way']],
+  steps:{'hands:1':['hands','Hand to hand, evenly: every beat on the pads is built on hits that sound alike.'],'grooves:1':['beat','Kick and snare on their steps: the skeleton of the backbeat.'],'pulse:1':['time','Quarters and eighths on the click: the pulse everything else is measured from.'],
+   'grooves:2':['beat','The hats over the backbeat, then a kick that moves: the first real beats.'],'hands:2':['hands','Two fingers of one hand, then one hand steady under the other: what the hats and the snare need.'],'pulse:3':['time','Triplets, sixteenths, switching subdivisions, 2 and 4 over a band: the time a beat sits in.'],
+   'grooves:4':['beat','Sixteenth-note hats and four on the floor: the busier grids of pop and dance.'],'twohands:1':['hands','Two hands together, in turn and in stickings: the coordination a whole beat asks for.']}},
+ T:{parts:[['values','Values','note values and counts, and what a bar of rhythm looks like written'],['ear','The ear','a heard rhythm written down value by value'],['grid','The grid','a heard beat written on the step grid, and changed on purpose']],
+  steps:{'rhytheory:1':['values','Note values, rests and counting: the names for what you hear.'],'rhydict:1':['ear','The first bars of rhythm written from hearing: wholes to eighths.'],'beatlab:1':['grid','The kick and snare of a heard beat on the grid.'],
+   'rhydict:3':['ear','Off-beats, ties and dots by ear: where beats put their kicks.'],'beatlab:2':['grid','The hats by ear, then a beat changed by one instruction.']}}};
 /* the stage map and the skill tree are the goals plan (15 Nov 2026, user: “I meant this plan in terms of the skill tree”): a column is a stage, a track is a goal,
    a box is one step — a game and its levels. Derived from GOALS; nothing to keep in step by hand. */
 const PATH=Array.from({length:Math.max(0,...GOAL_KEYS.map(k=>GOALS[k].stages.length))},(_,n)=>n).map(n=>({n:'Stage '+(n+1),d:'',steps:GOAL_KEYS.flatMap(k=>(GOALS[k].stages[n]||{steps:[]}).steps)}));
@@ -1915,7 +2052,7 @@ const STD_N=12;
 /* guitar speed standards (seconds) where the game has no own: rt = from listening to your first right note or strum, gp = from one played note to the next */
 const GSTD={};
 const gStd=gid=>({rt:(GSTD[gid]||{}).rt||3,gp:(STD[gid]&&STD[gid].gp)||(GSTD[gid]||{}).gp||1.5});
-const STD={pulse:{acc:.9,ab:25,why:'steady, tight time'},
+const STD={grooves:{acc:.9,ab:30,why:'every sound of the beat on its step, steady'},hands:{acc:.9,ab:30,why:'even, steady hands'},beatlab:{acc:.9,why:'the beat written right'},pulse:{acc:.9,ab:25,why:'steady, tight time'},
 aksak:{acc:.9,ab:35,why:'uneven meters felt as long and short beats, not counted'},
 twohands:{acc:.9,ab:35,why:'two different parts at once without either one disturbing the other'},
 rhyread:{acc:.9,ab:30,why:'read any figure and place it within 30 ms'},
@@ -1935,7 +2072,7 @@ function stdText(gid){const s=STD[gid];if(!s)return '';const p=[`${Math.round(s.
    Every session starts from a different goal so that none is always the tired third. */
 const PLAN=[];   /* the 28-session plan and its runner were removed on 20 Nov 2026 (user: “let's remove session plan, I don't look at it”); STORE.plan (old ticks) is left in the data, unused */
 /* badges (9 Nov 2026, user decision): two axes per game. k = kind of skill: life (never retires), warm (drill to the standard, then check), once (knowledge: retires from the plan when every level is at the standard). c = how central to jazz guitar: core, support, side. */
-const BADGE={aksak:['warm','side'],
+const BADGE={grooves:['life','core'],hands:['warm','support'],beatlab:['life','core'],aksak:['warm','side'],
 twohands:['warm','support'],
 pulse:['life','core'],
 rhyread:['life','core'],
@@ -1944,7 +2081,7 @@ rhytheory:['warm','core'],
 rhydict:['life','core']};
 /* course numbers (12 Nov 2026, user: like university years, per master): 101 = where that master's section starts, 201 = builds on the 101s, 301 = the section's top.
    The order inside a section, not a lock: the user decides what to play. */
-const COURSE={pulse:101,
+const COURSE={grooves:101,hands:101,beatlab:201,pulse:101,
 rhyread:101,
 twohands:201,
 aksak:301,
@@ -1980,7 +2117,7 @@ function runDone(gid,played){if(!RUN||RUN.gid!==gid||!played)return;STORE.plan=S
 function runBar(){if(!RUN)return '';const j=planTicks(RUN.i).findIndex(v=>!v),nx=j>=0?planCell(RUN.i,j).step:null;
   return `<div class="banner runbar"><h2>Session ${RUN.i+1} · ${PLAN[RUN.i][0]}</h2><span>${RUN.ticked?`${GBY[RUN.gid].name} ticked. `:''}${nx?`Next: <b>${stepText(nx)}</b> <button class="btn small primary" data-act="runnext">Continue ▶</button>`:'<b>Session complete.</b>'} <button class="btn small ghost" data-act="runstop">${nx?'Stop here':'Close'}</button></span></div>`;}
 function runButton(){return '';}
-const SHORTN={aksak:'Aksak',twohands:'Two Hands',rhytheory:'Rhythm Theory',rhydict:'Rhythm Dictation',rhyread:'Reading Rhythm',pulse:'Pulse & Feel',jazzrhy:'Jazz Rhythm'};
+const SHORTN={grooves:'Grooves',hands:'Hands',beatlab:'Beat Lab',aksak:'Aksak',twohands:'Two Hands',rhytheory:'Rhythm Theory',rhydict:'Rhythm Dictation',rhyread:'Reading Rhythm',pulse:'Pulse & Feel',jazzrhy:'Jazz Rhythm'};
 /* ticks are the user's own: STORE.plan[i] = [bool,bool,bool] per session; nothing is tracked by date */
 /* the ticks of the old calendar meant other games: cleared once when the goals plan replaced it (STORE.planV) */
 const planTicks=i=>{if(STORE.planV!==2){STORE.plan={};STORE.planV=2;saveLocal();}return ((STORE.plan||{})[i])||[false,false,false];};
@@ -2107,7 +2244,30 @@ const LESSON_NOTES={};
    s = what skill it builds, t = theory and tips. A level that takes the one before it a step further has only a = what this level adds
    (plus w and t where there is something new to say): the user asked not to repeat the same text level after level.
    LEVEL_NOTES[gameId][level-1]. **When levels are added, moved or removed, move their notes with them** (the sweep checks the counts). Keep every statement exact. */
-const LEVEL_NOTES={pulse:[
+const LEVEL_NOTES={grooves:[
+{k:['The backbeat in two sounds: kick on 1 and 3, snare on 2 and 4. Almost every pop and rap beat is built on it.','The grid shows sixteen steps a bar; kick and snare stand on steps 1, 5, 9 and 13: the beats.'],
+ w:['Kick and snare exactly together with the click: no flam between your hit and its click.','The second pattern adds a kick on an “&”: it pushes the bar forward. Keep it as exact as the beats.'],
+ s:'Placing two sounds of a beat on their steps, steadily, for eight bars at a time.',
+ t:['Play it once with the voice first: “boom (kick), tak (snare), boom, tak”.','A pad has its sound: hit the kick pads (bottom row, middle) and the snare pads (second row, middle).']},
+{a:'Closed hats on every eighth note over the backbeat: the hats keep the subdivision, the kick and snare fall into them.',w:['Keep the hats even when the kick and the snare join them.'],t:['Hats with one hand, kick and snare with the other first; then try other splits on the pads.']},
+{a:'The kick moves: always on 1, plus one to three of the “&” of 2, beat 3, the “&” of 3 and the “&” of 4. The snare and the hats stay.',w:['A kick on an “&” falls between two hats: it is not late, it is on its step.']},
+{a:'Sixteenth-note hats: all sixteen steps, at a slower click. Kick and snare as in level 1, then as in level 3.',w:['Two fingers or two hands on the hats; the sixteenths must stay even under the kick and the snare.'],t:['The click is slower here: the beat is the same speed in your body, the hats are twice as busy.']},
+{a:'Four on the floor: the kick on every beat, the clap on 2 and 4; then the open hat on every off-beat, the lift of house and disco; then closed hats on the beats as well.',w:['The open hat sits on the “&”, between two kicks: it must close by the next beat.'],t:['These tempos are dance tempos, about 100 to 126: the beat has to feel like walking fast.']}],
+ hands:[
+{k:['Right, left, right, left on the closed hat, eighths then sixteenths: the hands sound alike.','Evenness is judged on velocity: a bar is clean only when its hits stay within the band around the run’s middle loudness.'],
+ w:['The weaker hand lands softer and later: listen for it and lift it, not the strong one down.','A small bar over each cell shows the loudness of that hit.'],
+ s:'Two hands that sound like one: the base of every beat played with two hands.',
+ t:['Strike from the knuckle and let the pad throw the finger back up: the pad does half of the work.']},
+{a:'One pad, one hand: eighths, then sixteenths (at about three quarters of the tempo), with the right hand, then with the left. Alternate the index and middle finger.',w:['The app hears the hits, not the fingers: the two fingers are on your honour.']},
+{a:'One hand plays steady eighths on a closed-hat pad while the other reads the snare (the material of Two Hands’ “A steady left, a reading right”); after eight bars the hands exchange.',w:['The steady hand must not move with the reading hand: that is the whole point.']}],
+ beatlab:[
+{k:['A beat from Grooves 3, heard twice after a bar of clicks: write the kick and the snare on the grid. The hats are given.','Eight steps a bar here: each cell is an eighth note, counted 1 & 2 & 3 & 4 &.'],
+ w:['The kick is the low sound, the snare the crack; the snare is almost always on 2 and 4.','Where the kick is not on a beat, it is on an “&”.'],
+ s:'Taking down a beat by ear: the first step to laying one out yourself.',
+ t:['Sing the kick line alone along with the beat before you click anything.']},
+{a:'Now the hats: kick and snare are given; the hats are eighths, quarters, off-beats only, sixteenths, or eighths with one open hat on the “&” of 2 or 4.',w:['Count the hats against the click: one a click, two, four, or only between the clicks.']},
+{a:'A beat is shown and heard, and one instruction is given: move a kick, add one, thin or double the hats, open one, half-time, four on the floor. Change only what is named.',w:['Half-time moves the snare to beat 3 alone; a kick on beat 3 goes.']}],
+ pulse:[
 {k:['Time is the first thing a listener judges. A quarter note that sits exactly with the click is the unit everything else is measured from.','You are not following the click. You are making your own pulse and checking it against the click.'],
  w:['Where your notes land, not whether they land: early and late by the same amount each time is fine, wandering is not.','The moment you stop hearing the click because your note covers it. That is what “on it” sounds like.','Body first: tap a foot or nod on every beat before you play a note.'],
  s:'An internal quarter-note pulse steady enough to hold a band together. Every other rhythm level assumes it.',
@@ -3314,6 +3474,41 @@ function budMistake(q){const t=String(q.answerText||(typeof q.answer==='string'|
 
 
 
+
+/* Rythmic, phase D: the notes of Grooves (four chapters), Hands and Beat Lab (one chapter each). Every figure is drawn by gridSVG from a pattern. */
+{const G2=(o,cap,steps)=>({fig:()=>`<div class="gridwrap">${gridSVG(gridPat(o,steps))}</div>`,cap});
+LESSON_NOTES.grooves=[
+ {h:'The grid',p:['A drum machine shows a bar as a row of sixteen steps for each sound. Each step is a sixteenth note: four to a beat. It is the same counting you know from Reading Rhythm, “1 e & a 2 e & a”, laid out flat.',
+  G2({K:[0,4,8,12]},'The beats are steps 1, 5, 9 and 13: “1”, “2”, “3”, “4”. Each shaded group is one beat.'),
+  'The “&” of a beat is its third step (3, 7, 11, 15); the “e” and the “a” are the steps on either side of it. A hit on a step is a sixteenth note; a hit every second step is an eighth note; a hit every fourth step is a quarter note.',
+  G2({C:[0,2,4,6,8,10,12,14]},'Eighth notes: a hit every second step, on the beats and the “&”s.'),
+  {tip:'Point at the steps and count them aloud with the click before you play: a hit has a step, not a vague place.'}]},
+ {h:'What each sound is for',p:['Each sound of a beat has a job, and the jobs stay the same from style to style.',
+  ['<b>Kick</b>: the weight and the anchor. It says where the bar is.','<b>Snare or clap</b>: the answer, on 2 and 4 in most beats.','<b>Closed hats</b>: the subdivision and the energy: eighths feel relaxed, sixteenths busy.','<b>Open hat</b>: the lift, often on the off-beat, closed again by the next beat.','<b>Percussion</b> (shaker, cowbell, rim): the groove’s identity, what makes one style sound like itself.','<b>Crash</b>: the marker of a new section, at its first beat.'],
+  G2({K:[0,8],S:[4,12],C:[0,2,4,6,8,10,12,14]},'The three basic jobs together: kick, snare, closed hats.'),
+  {tip:'Mute one sound at a time in your head while you play: the beat without its kick floats; without its snare it has no answer; without hats it slows down.'}]},
+ {h:'The backbeat and its kick',p:['The backbeat is the snare on 2 and 4. Under it the kick says 1 and 3, and then moves: a kick on an “&” leans the bar forward.',
+  G2({K:[0,8],S:[4,12]},'Kick and snare alone: Grooves level 1.'),
+  G2({K:[0,6,8],S:[4,12],C:[0,2,4,6,8,10,12,14]},'The kick on the “&” of 2 as well (step 7): one of the variations of level 3.'),
+  'The snare does not move in these beats, and the kick never sits on a snare step: the two take turns.',
+  {tip:'Play the kick line alone over the click until each “&” feels as solid as a beat.'}]},
+ {h:'Four on the floor',p:['In house and disco the kick is on every beat. The clap answers on 2 and 4, and the open hat between the kicks gives the lift.',
+  G2({K:[0,4,8,12],P:[4,12]},'Kick on every beat, clap on 2 and 4.'),
+  G2({K:[0,4,8,12],P:[4,12],O:[2,6,10,14]},'With the open hat on every off-beat.'),
+  G2({K:[0,4,8,12],P:[4,12],C:[0,4,8,12],O:[2,6,10,14]},'With closed hats on the beats as well: the hat goes closed, open, closed, open.'),
+  {tip:'The open hat has to close in time: in a beat it is the closed hat on the next beat that closes it.'}]}];
+LESSON_NOTES.hands=[
+ {h:'Even hands',p:['Every beat on the pads rests on hits that sound alike. The first work is hand to hand: right, left, right, left, every hit the same loudness and the same distance apart.',
+  {fig:()=>`<div class="gridwrap">${gridSVG(hdAlt(GV_EVEN))}</div>`,cap:'Hand to hand in eighths on the closed hat: R is a pad in columns 3 or 4, L a pad in columns 1 or 2.'},
+  'Then two fingers of one hand on one pad (index and middle in turn), and then one hand steady while the other reads: the hat goes on by itself while the snare follows the page.',
+  {fig:()=>{const p=gridPat({C:GV_EVEN,S:[4,10,12]});p.hands={C:p.lanes.C.replace(/x/g,'R'),S:p.lanes.S.replace(/x/g,'L')};return `<div class="gridwrap">${gridSVG(p)}</div>`;},cap:'One hand steady (the hat, right), the other moving (the snare, left).'},
+  {tip:'Strike from the knuckle and let the pad throw the finger back up. A hand that pushes into the pad is a hand that slows down.'}]}];
+LESSON_NOTES.beatlab=[
+ {h:'Writing a beat down',p:['To take a beat down, hear it as layers. The kick is the low sound, the snare the crack, the hats the high, even ticks. Listen for one layer at a time and count its steps against the click.',
+  G2({K:[0,6,8],S:[4,12],C:[0,2,4,6,8,10,12,14]},'A beat of Grooves level 3. In Beat Lab level 1 it is written in eighth notes: eight steps a bar.'),
+  'Changing a beat on purpose is the next step to making one: move a kick, thin or double the hats, open one hat, half-time, four on the floor. Each change is one decision about where one sound goes.',
+  G2({K:[0,6],S:[8],C:[0,2,4,6,8,10,12,14]},'The same beat in half-time: the snare alone on beat 3, the kick there gone.'),
+  {tip:'Before you click anything, sing the kick line along with the beat. If you cannot sing it, you have not heard it yet.'}]}];}
 /*PAD_BEGIN*//* ============ THE PADS (2 Dec 2026, brief rythmic/docs/brief-framework.md, phase B): Web MIDI in, a note-to-pad map, the layout, the kit, the audio settings ============
    One entry point for a press and a release, used by real MIDI and by the tests: padPress(pad, vel, t) and padRelease(pad, t).
    pad 1 to 16 (pad 1 bottom left, pad 16 top right, rows of four: the MK3's own numbering), vel 1 to 127, t on the clock of performance.now()
@@ -3346,19 +3541,19 @@ function padMsg(e){const d=e.data;if(!d||d.length<3)return;const st=d[0]&0xf0,no
   if(!pad){if(on)padLog(note,null,vel,t);padPaint();return;}if(on)padPress(pad,vel,t,note);else padRelease(pad,t);}
 function padLog(note,pad,vel,t){PADS.hits.unshift({note,pad,vel,lag:Math.round((performance.now()-t)*10)/10,t});if(PADS.hits.length>40)PADS.hits.pop();}
 function padLearnNote(note){const m=padStore().map,p=PADS.learn;Object.keys(m).forEach(k=>{if(m[k]===p)delete m[k];});m[note]=p;PADS.learnNotes.push(note);PADS.learn=p<16?p+1:0;saveLocal();if(view.name==='pads')render();}
-function padPress(pad,vel,t,note){if(!(pad>=1&&pad<=16))return;vel=Math.max(1,Math.min(127,vel|0));t=t==null?performance.now():t;const P=padStore();
+function padPress(pad,vel,t,note,src){if(!(pad>=1&&pad<=16))return;vel=Math.max(1,Math.min(127,vel|0));t=t==null?performance.now():t;const P=padStore();
   if(note==null){const m=P.map;note=+(Object.keys(m).find(k=>m[k]===pad)||NaN);}padLog(isNaN(note)?'key':note,pad,vel,t);
   if(!P.seen){P.seen=true;saveLocal();}   /* the default input becomes the pads once a pad has ever been pressed */
   PADS.vels.push(vel);if(PADS.vels.length>32)PADS.vels.shift();PADS.flash[pad]=performance.now();
-  if(padSoundOn())padSound(pad,vel);if(PADS.route)PADS.route('press',pad,vel,t);padPaint();}
-function padRelease(pad,t){if(!(pad>=1&&pad<=16))return;t=t==null?performance.now():t;if(PADS.route)PADS.route('release',pad,0,t);}
+  if(padSoundOn())padSound(pad,vel);if(PADS.route)PADS.route('press',pad,vel,t,src);padPaint();}
+function padRelease(pad,t,src){if(!(pad>=1&&pad<=16))return;t=t==null?performance.now():t;if(PADS.route)PADS.route('release',pad,0,t,src);}
 function padSoundOn(){return !(STORE.pads&&STORE.pads.mute);}
 /* the Pads page redraws only its live parts (a full render would lose a held learn state or the scroll) */
 function padPaint(){if(view.name!=='pads')return;const h=document.getElementById('padhits');if(h)h.innerHTML=padHitsHTML();const v=document.getElementById('padvel');if(v)v.innerHTML=padVelHTML();
   document.querySelectorAll('.padcell').forEach(el=>{const p=+el.dataset.p,f=PADS.flash[p];el.classList.toggle('hit',!!f&&performance.now()-f<160);});clearTimeout(PADS.ft);PADS.ft=setTimeout(()=>document.querySelectorAll('.padcell.hit').forEach(el=>el.classList.remove('hit')),170);}
 /* the computer keys as pads: only on the Pads page and inside a session that takes pads (PADS.keysOn) */
-function padKeyDown(e){if(e.metaKey||e.ctrlKey||e.altKey)return false;const p=PAD_KEYCODE[e.code];if(!p)return false;e.preventDefault();if(e.repeat)return true;padPress(p,e.shiftKey?40:100,performance.now());return true;}
-function padKeyUp(e){const p=PAD_KEYCODE[e.code];if(!p)return false;padRelease(p,performance.now());return true;}
+function padKeyDown(e){if(e.metaKey||e.ctrlKey||e.altKey)return false;const p=PAD_KEYCODE[e.code];if(!p)return false;e.preventDefault();if(e.repeat)return true;padPress(p,e.shiftKey?40:100,performance.now(),undefined,'key');return true;}
+function padKeyUp(e){const p=PAD_KEYCODE[e.code];if(!p)return false;padRelease(p,performance.now(),'key');return true;}
 /* ---- the kit: twelve voices rendered once into buffers from the Metronome's synthesised drums (metDrum), played at once on a press ---- */
 const KIT_INST={K:'kick',S:'snare',C:'hatc',O:'hato',P:'clap',R:'rim',A:'shaker',B:'cowbell',X:'crash',T1:'tom1',T2:'tom2',D:'ride'};
 const KIT_LEN={O:0.8,X:1.6,D:1.0,T1:0.6,T2:0.7};
@@ -3381,10 +3576,10 @@ async function padMeasure(){const out=[];for(const z of PAD_SETS){const o={laten
 function padLight(outId,pad){const o=PADS.outs.find(x=>x.id===outId)||PADS.outs[0];if(!o)return false;const m=padStore().map,note=+(Object.keys(m).find(k=>m[k]===pad)||35+pad);
   o.send([0x90,note,127]);o.send([0x80,note,0],performance.now()+600);return note;}
 /* a pad press in a session played on the pads: its time stamp, corrected as a tap is; its velocity stored where the onset level was (accents); the hand of its column (Two Hands); its note-off releases a held note */
-function groovePad(kind,pad,vel,t){if(!GR||!GR.started||GR.done||!GR.mic)return;const rel=t-GR.t0-GR.lat;
+function groovePad(kind,pad,vel,t,src){if(!GR||!GR.started||GR.done)return;const vo=!!GR.c.voices,key=src==='key';if(vo?GR.mic===key:(!GR.mic||key))return;   /* one input: pads mode takes the pads, keys mode (games with voices) the pad keys */const rel=t-GR.t0-GR.lat;
   if(kind==='release'){if(GR.heldOn&&GR.heldOn.pad===pad)grooveReleaseAt(rel);return;}
-  if(GR.heldOn)grooveReleaseAt(rel);const before=GR.heldOn;grooveMatch(rel,vel,true,GR.c.hands?padHand(pad):undefined);if(GR.heldOn&&GR.heldOn!==before)GR.heldOn.pad=pad;}
-PADS.route=(kind,pad,vel,t)=>{if(GR)groovePad(kind,pad,vel,t);else if(TAP&&S&&guitarMode(S.gid)&&kind==='press')tapHit();};
+  if(GR.heldOn)grooveReleaseAt(rel);const before=GR.heldOn;grooveMatch(rel,vel,true,GR.c.hands||GR.c.useHand?padHand(pad):undefined,vo?padVoice(pad):undefined);if(GR.heldOn&&GR.heldOn!==before)GR.heldOn.pad=pad;}
+PADS.route=(kind,pad,vel,t,src)=>{if(GR)groovePad(kind,pad,vel,t,src);else if(TAP&&S&&guitarMode(S.gid)&&kind==='press')tapHit();};
 /*PAD_END*/
 /* ============ VIEWS ============ */
 /* ============ THE PADS PAGE (phase B): the page to open first when the device arrives ============ */
@@ -3582,7 +3777,7 @@ function gameFacts(x){const g=G(x.id),o={game:x.name,levels:x.levels.length,leve
   return o;}
 function masterFacts(cat){const since=Date.now()-7*86400000,secs=CATS.map(c=>{const gs=gamesIn(c.id);let n=0,cc=0,lv=0,tot=0,wk=0,last=0;gs.forEach(x=>{const g=G(x.id);n+=g.n;cc+=g.c;lv+=Math.min(g.lvl,x.levels.length)-1;tot+=x.levels.length;(g.sessions||[]).forEach(s=>{if(s.t>=since)wk+=(s.dur||0);if(s.t>last)last=s.t;});});
       return {id:c.id,section:c.name,master:MASTERS[c.id].n,answers:n,accuracy:n?pct(cc,n):null,levelsPassed:lv,levelsTotal:tot,minutesThisWeek:Math.round(wk/60000),daysSince:last?Math.floor((Date.now()-last)/86400000):null};});
-  const goalsNow=GOAL_KEYS.map(k=>{const gs=goalState(k);return `${GOALS[k].n}: ${gs.all?'reached':'stage '+(gs.cur+1)+' of 5'}, ${gs.ok} of ${gs.lv} levels`;}).join('; '),me=secs.find(s=>s.id===cat),games=gamesIn(cat).map(gameFacts);
+  const goalsNow=GOAL_KEYS.map(k=>{const gs=goalState(k);return `${GOALS[k].n}: ${gs.all?'reached':'stage '+(gs.cur+1)+' of '+GOALS[k].stages.length}, ${gs.ok} of ${gs.lv} levels`;}).join('; '),me=secs.find(s=>s.id===cat),games=gamesIn(cat).map(gameFacts);
   return {student:'Emir, an aspiring jazz guitarist',whole:{minutesThisWeek:secs.reduce((a,s)=>a+s.minutesThisWeek,0),goals:goalsNow,sections:secs.map(({id,...r})=>r)},mySection:me.section,myGames:games};}
 
 /* ---- the talk written by rules (always available; the AI talk replaces it when a key is set) ---- */
@@ -3880,16 +4075,16 @@ function vTree(){const ST={};SKILLS.forEach(n=>ST[n.id]=skState(n));
     edges+=`<path class="sk-edge${on?' on':''}${hl?' hl':''}" d="${d}"/>`;}));
   const heads=Array.from({length:cols},(_,c)=>`<div class="sk-colhead" style="left:${c*CW+14}px;width:${NW}px" title="${c<PATH.length?'Stage '+(c+1):'The goal'}">${c<PATH.length?'Stage '+(c+1):'The goal'}</div>`).join('');
   const nodes=SKILLS.map(n=>{const p=pos[n.id],s=ST[n.id],gi=n.goal?'':giBtn(n.tr,n.gid,n.from,n.to,'sk-gi',`left:${p.x+NW-21}px;top:${p.y+5}px`),tip=n.goal?n.d:`${n.d} — ${metricBits(s.met,s.sd).map(b=>b.t).join(' · ')}; ${s.std}/${s.tot} levels at the master standard`;return `<button class="sk-node sk-${s.st}${sel===n.id?' sel':''}" style="left:${p.x}px;top:${p.y}px;width:${NW}px;height:${NH}px" data-act="${n.goal?'goal':'skill'}" data-k="${n.goal?n.tr:n.id}" aria-pressed="${sel===n.id}" title="${tip.replace(/"/g,'&quot;')}">
-    <b>${n.goal?'★ '+n.n:(SHORTN[n.gid]||GBY[n.gid].name)}</b>${n.goal?`<small>${s.all?'reached':`stage ${s.cur+1} of 5`} · ${s.done}/${s.tot} levels</small>`:(()=>{const bs=metricBits(s.met,s.sd),acc=s.met.rn?bs[0]:null,g=G(n.gid),nx=s.done<s.tot?(()=>{for(let L=n.from;L<=n.to;L++)if(!lvPassed(n.gid,L))return L;})():null;return `<small><span class="sk-lv">${lvRange(n.gid,n.from,n.to,'Level')}</span> · ${s.done}/${s.tot}${nx&&s.st!=='lock'?` · now ${nx}`:''}${acc?` · <span class="mt ${acc.c||''}">${acc.t}</span>`:''}${s.std===s.tot?' · ★':''}</small>`;})()}</button>${gi}`;}).join('');
+    <b>${n.goal?'★ '+n.n:(SHORTN[n.gid]||GBY[n.gid].name)}</b>${n.goal?`<small>${s.all?'reached':`stage ${s.cur+1} of ${GOALS[n.tr].stages.length}`} · ${s.done}/${s.tot} levels</small>`:(()=>{const bs=metricBits(s.met,s.sd),acc=s.met.rn?bs[0]:null,g=G(n.gid),nx=s.done<s.tot?(()=>{for(let L=n.from;L<=n.to;L++)if(!lvPassed(n.gid,L))return L;})():null;return `<small><span class="sk-lv">${lvRange(n.gid,n.from,n.to,'Level')}</span> · ${s.done}/${s.tot}${nx&&s.st!=='lock'?` · now ${nx}`:''}${acc?` · <span class="mt ${acc.c||''}">${acc.t}</span>`:''}${s.std===s.tot?' · ★':''}</small>`;})()}</button>${gi}`;}).join('');
   let det='';
   if(sel){const n=SKBY[sel],s=ST[sel],kids=SKILLS.filter(k=>k.pre.includes(sel)),chip=k=>`<button class="sk-chip sk-${ST[k.id].st}" data-act="skill" data-k="${k.id}">${k.goal?'★ ':''}${k.n}</button>`;
     det=`<div class="panel"><div class="eyebrow">${SK_TRACKS.find(t=>t[0]===n.tr)[1]} · ${n.goal?'goal':'stage '+(skCol(n)+1)}</div><h2 style="margin:4px 0 6px">${n.goal?'★ ':''}${n.n}</h2><p style="margin:0 0 10px">${n.d}</p>
      <div class="kv" style="flex-wrap:wrap;gap:6px 10px"><span>Builds on</span>${n.pre.length?n.pre.map(p=>chip(SKBY[p])).join(''):'<span class="muted">nothing: start here</span>'}</div>
      <div class="kv" style="flex-wrap:wrap;gap:6px 10px;margin-top:6px"><span>Opens</span>${kids.length?kids.map(chip).join(''):'<span class="muted">—</span>'}</div>
-     ${n.goal?`<p class="note" style="margin-top:12px">${s.all?'Every stage of this goal is passed.':`You are in stage ${s.cur+1} of 5: ${GOALS[n.tr].stages[s.cur].n}. ${GOALS[n.tr].stages[s.cur].why}`} ${s.done} of ${s.tot} levels passed.</p>`:`<div class="tablewrap" style="margin-top:12px"><table class="sk-lvtab"><thead><tr><th>Level</th><th class="n">Played</th><th class="n">Clean</th><th class="n">Speed / timing</th><th></th></tr></thead><tbody>${s.inf.map(x=>`<tr class="sk-game"><td colspan="5">${GBY[x.gid].name}<div class="sk-stdtxt">Standard: ${stdText(x.gid)}</div></td></tr>`+Array.from({length:x.n},(_,i)=>x.a+i).map(L=>{const m=lvMetrics(x.gid,L),bs=metricBits(m,stdOf([x.gid])),ps=lvPassed(x.gid,L),op=lvOpen(x.gid,L),cur=L===G(x.gid).lvl,at=lvStd(x.gid,L).ok;const acc=m.rn?bs[0]:null,sp=bs.find(b=>/time|ms|note|avg/.test(b.t));
+     ${n.goal?`<p class="note" style="margin-top:12px">${s.all?'Every stage of this goal is passed.':`You are in stage ${s.cur+1} of ${GOALS[n.tr].stages.length}: ${GOALS[n.tr].stages[s.cur].n}. ${GOALS[n.tr].stages[s.cur].why}`} ${s.done} of ${s.tot} levels passed.</p>`:`<div class="tablewrap" style="margin-top:12px"><table class="sk-lvtab"><thead><tr><th>Level</th><th class="n">Played</th><th class="n">Clean</th><th class="n">Speed / timing</th><th></th></tr></thead><tbody>${s.inf.map(x=>`<tr class="sk-game"><td colspan="5">${GBY[x.gid].name}<div class="sk-stdtxt">Standard: ${stdText(x.gid)}</div></td></tr>`+Array.from({length:x.n},(_,i)=>x.a+i).map(L=>{const m=lvMetrics(x.gid,L),bs=metricBits(m,stdOf([x.gid])),ps=lvPassed(x.gid,L),op=lvOpen(x.gid,L),cur=L===G(x.gid).lvl,at=lvStd(x.gid,L).ok;const acc=m.rn?bs[0]:null,sp=bs.find(b=>/time|ms|note|avg/.test(b.t));
        return `<tr><td><span class="${at?'sk-lvstd':ps?'sk-lvok':cur?'':'muted'}">${at?'★':ps?'✓':cur?'●':'○'} ${L} ${GBY[x.gid].levels[L-1].n}</span></td><td class="n">${m.n||'—'}</td><td class="n">${acc?bitsHTML([acc]):'—'}</td><td class="n">${sp?bitsHTML([sp]):'—'}</td><td>${op?`<button class="btn small${cur?' primary':''}" data-act="lobby" data-g="${x.gid}" data-l="${L}">Play</button>`:'<span class="muted">locked</span>'}</td></tr>`;}).join('')).join('')}</tbody></table></div>`}</div>`;}
   return `<div class="section"><h2 style="margin:0 0 4px">Skill tree</h2>
-  <p class="lobbynote">Five goals, one row each. A column is a stage; a box is one game and the levels the goal <b>cannot be done without</b>. The same levels can sit in several goals: pass them once and every goal that needs them moves. Work the boxes of a stage side by side; when they are all passed, the goal moves to the next column. Under each goal: what also helps and is not required. Click a box for its levels, your numbers and Play; click a goal’s name box to open it as one ladder.</p>
+  <p class="lobbynote">${GOAL_KEYS.length===1?'One goal':GOAL_KEYS.length+' goals'}, one row each. A column is a stage; a box is one game and the levels the goal <b>cannot be done without</b>. The same levels can sit in several goals: pass them once and every goal that needs them moves. Work the boxes of a stage side by side; when they are all passed, the goal moves to the next column. Under each goal: what also helps and is not required. Click a box for its levels, your numbers and Play; click a goal’s name box to open it as one ladder.</p>
   <div class="sk-legend"><span class="sk-node sk-std">★ at the master standard</span><span class="sk-node sk-done">all levels passed</span><span class="sk-node sk-prog">in progress</span><span class="sk-node sk-avail">ready to start</span><span class="sk-node sk-lock">later</span><span class="sk-node sk-goal">★ the goal</span></div>
   <div class="sk-wrap"><div class="sk-canvas" style="width:${W}px;height:${H+24}px">${heads}<div class="sk-inner" style="top:24px">${bands}<svg class="sk-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${edges}</svg>${nodes}</div></div></div>
   <div class="section" id="skdet">${det}</div>${(()=>{const used=new Set();GOAL_KEYS.forEach(k=>{GOALS[k].stages.forEach(sg=>sg.steps.forEach(([g,a,b])=>{for(let L=a;L<=b;L++)used.add(g+':'+L);}));(GOALS[k].more||[]).forEach(([g,a,b])=>{for(let L=a;L<=b;L++)used.add(g+':'+L);});});
@@ -3904,7 +4099,7 @@ function vGroove(){const x=GBY[GR.gid],lv=x.levels[GR.L-1],g=G(GR.gid);
    <div id="gnow">${grooveNowHTML()}</div>
    <div class="gholdbar"><i id="ghold" class="good" style="width:${Math.min(100,GR.hold/GRV.hold*100)}%"></i></div><div id="gholdc" class="muted gholdc"></div>
    <div class="gstats" id="gstats">${grooveStatsHTML()}</div>
-   <div class="ctrls gctrls">${GR.noMic?`<span class="status">This level is judged by how hard you play: it is played on the pads. Switch <b>Answer with</b> to Pads on the level page.</span>`:GR.started?(GR.mic?`<span class="status live">Play on the pads${GR.c.hands?': columns 1 and 2 are the left hand, 3 and 4 the right':''}</span>`:GR.c.hands?`<button class="btn rec big tapbtn" id="gtapL" data-act="gtap" data-h="L">LEFT (F)</button><button class="btn rec big tapbtn" id="gtap" data-act="gtap" data-h="R">RIGHT (J)</button>`:`<button class="btn rec big tapbtn" id="gtap" data-act="gtap">TAP (Space)</button>`):`<button class="btn primary big" data-act="gstart">▶ Start (Space)</button>`}<button class="btn ghost" data-act="gend">End</button><span class="muted glatline"><span id="glat">${GR.mic&&PADS.state!=='ready'?'pads · '+(PADS.err||'no MIDI yet: open the Pads page'):GR.mic&&GR.raw?'pads · raw, no correction':GR.mic&&GR.lat?`pads · the click reaches you ${GR.lat} ms late, hits corrected by −${GR.lat} ms`:GR.mic?'pads':GR.raw?'tap · raw, no correction':GR.lat?`tap · click reaches you ${GR.lat} ms late, taps corrected by −${GR.lat} ms`:'tap'}</span></span></div>
+   <div class="ctrls gctrls">${GR.noMic?`<span class="status">This level is judged by how hard you play: it is played on the pads. Switch <b>Answer with</b> to Pads on the level page.</span>`:GR.started?(GR.c.voices?`<span class="status live">${GR.mic?'Play on the pads':'Play on the pad keys: z x c v (bottom row), a s d f, q w e r, 1 2 3 4 (top row)'}${GR.c.useHand?'; columns 1 and 2 are the left hand, 3 and 4 the right':''}</span>`:GR.mic?`<span class="status live">Play on the pads${GR.c.hands?': columns 1 and 2 are the left hand, 3 and 4 the right':''}</span>`:GR.c.hands?`<button class="btn rec big tapbtn" id="gtapL" data-act="gtap" data-h="L">LEFT (F)</button><button class="btn rec big tapbtn" id="gtap" data-act="gtap" data-h="R">RIGHT (J)</button>`:`<button class="btn rec big tapbtn" id="gtap" data-act="gtap">TAP (Space)</button>`):`<button class="btn primary big" data-act="gstart">▶ Start (Space)</button>`}<button class="btn ghost" data-act="gend">End</button><span class="muted glatline"><span id="glat">${GR.mic&&PADS.state!=='ready'?'pads · '+(PADS.err||'no MIDI yet: open the Pads page'):GR.mic&&GR.raw?'pads · raw, no correction':GR.mic&&GR.lat?`pads · the click reaches you ${GR.lat} ms late, hits corrected by −${GR.lat} ms`:GR.mic?'pads':GR.raw?'tap · raw, no correction':GR.lat?`tap · click reaches you ${GR.lat} ms late, taps corrected by −${GR.lat} ms`:'tap'}</span></span></div>
    </section>`;}
 
 /* ============ A GOAL AS ONE LADDER (17 Nov 2026, user: “for each skill tree goal a screen like the level page where I can play them back to back”) ============
@@ -3944,7 +4139,7 @@ function vGoal(){const k=view.k,GO=GOALS[k],gs=goalState(k),A=goalLevels(k),x=GB
           return `<button class="rung grung${isSel?' sel':''}${locked?' locked':''}${std?' std':''}" data-act="gsel" data-g="${y.id}" data-l="${L}" ${locked?'disabled':''} aria-pressed="${isSel}"><div class="lv"><small>LEVEL</small>${lvNumH(y.id,L)}</div><div class="d"><b>${l.n}</b>${isNx?'<span class="qgtag nx">next</span>':ps?'<span class="qgtag ok">passed</span>':''}<br>${l.d}${locked?' · <i>locked: opens after level '+lvNum(y.id,L-1)+'</i>':other&&!y.mic?` · <i>${guitarMode(y.id)?'played on the keys':'played on the pads'}: the input switches when you pick it</i>`:''}</div>${meter}</button>`;}).join('')}</div></div>`;}).join('')}</section>`;}).join('');
   const z=view.gsum,sumP=z?`<div class="panel qgsum"><div class="eyebrow">Last session · ${GBY[view.gid].name} level ${lvNum(view.gid,z.L)} · ${z.secs}s</div><div class="big"><div class="tile"><span>Hits</span><b>${z.hits}/${z.n}</b></div><div class="tile"><span>Tightness · last 64</span><b>${z.t64==null?'—':Math.round(z.t64)+' ms'}</b></div><div class="tile"><span>Best hold · bars</span><b>${z.best}</b></div></div>${z.idle?`<p class="note">The session ended by itself: two minutes passed without a hit. Everything up to then is saved.</p>`:''}${z.unlocked?`<p class="note" style="color:var(--good)"><b>Level ${lvNum(view.gid,z.L+1)} unlocked.</b></p>`:''}${nx&&!(nx.gid===view.gid&&nx.L===z.L)?`<p class="note">Next in this goal: <b>${GBY[nx.gid].name} · level ${lvNum(nx.gid,nx.L)}</b> <button class="btn small primary" data-act="goalnext" data-g="${nx.gid}" data-l="${nx.L}">Play next ▶</button></p>`:''}</div>`:'';
   const head=`<div class="sidegoal" style="--gc:${GO.col}">${GO.n}</div>`;
-  return `<div class="head qghead" style="--gc:${GO.col}"><div><div class="eyebrow">Goal · stage ${Math.min(gs.cur+1,5)} of 5</div><h1>${GO.n}</h1><p class="muted" style="margin:4px 0 0;max-width:70ch">${GO.end}</p></div><div class="sp"><button class="btn ghost small" data-act="path">Skill tree</button></div></div>
+  return `<div class="head qghead" style="--gc:${GO.col}"><div><div class="eyebrow">Goal · stage ${Math.min(gs.cur+1,GO.stages.length)} of ${GO.stages.length}</div><h1>${GO.n}</h1><p class="muted" style="margin:4px 0 0;max-width:70ch">${GO.end}</p></div><div class="sp"><button class="btn ghost small" data-act="path">Skill tree</button></div></div>
   <div class="qgprog" style="--gc:${GO.col}"><div class="qgbar"><i style="width:${Math.round(done/tot*100)}%"></i></div><span><b>${done}</b> of ${tot} levels passed</span>${nx?`<button class="btn small primary" data-act="gsel" data-g="${nx.gid}" data-l="${nx.L}" data-go="1">▶ Play next: ${SHORTN[nx.gid]||GBY[nx.gid].name} ${nx.L}</button>`:''}</div>
   <div class="qgparts"><span class="muted">What this goal is made of</span>${GOAL_WHY[k].parts.map(p=>`<div><b>${esc(p[1])}</b> ${esc(p[2])}</div>`).join('')}<p class="muted">The <span class="gi gidemo">i</span> beside each step says which of these it builds and why the goal needs it.</p></div>
   <nav class="qgnav"><span class="muted">Stages</span>${GO.stages.map((st,si)=>`<button data-act="gstage" data-i="${si}" class="${si===gs.cur?'on':''}">${si+1} · ${st.n}</button>`).join('')}<button data-act="gstage" data-i="more">Also helps</button><span class="qgsep"></span><span class="muted">Goals</span>${Object.keys(GOALS).map(q=>`<button data-act="goal" data-k="${q}" class="gk${q===k?' on':''}" style="--gc:${GOALS[q].col}">${GOALS[q].short}</button>`).join('')}</nav>
@@ -4024,7 +4219,16 @@ function vOverview(){let N=0,Cc=0,ms=0,sess=0,T=0;GAMES.forEach(x=>{const g=G(x.
   ${exportBox()}
   ${CATS.map(c=>`<div class="section"><h3>${c.name}</h3><div class="panel tablewrap"><table><thead><tr><th>Game</th><th class="n">Level</th><th class="n">Mastery (current level)</th><th class="n">Answered</th><th class="n">Accuracy</th><th class="n">Avg answer</th><th class="n">Best streak</th><th class="n">Rounds</th><th class="n">Last played</th><th></th></tr></thead><tbody>${gamesIn(c.id).map(x=>{const g=G(x.id),m=mastery(g,g.lvl);return `<tr><td>${x.name}</td><td class="n">${g.lvl}/${x.levels.length}</td><td class="n">${m.n?Math.round(m.p*100)+'% · '+m.n:'—'}</td><td class="n">${g.n}</td><td class="n">${g.n?pct(g.c,g.n)+'%':'—'}</td><td class="n">${g.n?(g.ms/g.n/1000).toFixed(1)+'s':'—'}</td><td class="n">${g.best||0}</td><td class="n">${g.sessions.length}</td><td class="n">${lastPlayed(g)}</td><td><button class="btn small ghost" data-act="stats" data-g="${x.id}">Details</button></td></tr>`;}).join('')}</tbody></table></div></div>`).join('')}`;}
 /* ============ LESSON CARDS: how to practise each game, what to memorize, what to take away (shown on the level page) ============ */
-const LESSONS={aksak:{how:['Feel beats, not eighths: a short beat is two eighths, a long beat three. Step or clap the beats first.','Say the groups aloud: “1-2 1-2 1-2-3”. Never count “1 2 3 4 5 6 7”.','Start with one tap per beat, then fill in every eighth, then read.','The tempo number is eighth notes a minute.'],
+const LESSONS={grooves:{how:['Kick and snare alone first, slowly, until they sit; then add the hats.','Say the counts of the grid while you play: “1 e & a 2 e & a”. A hit has a step, not a vague place.','Keep the hand on the hats moving evenly; the kick and the snare fall into it.','Listen to the click as the drummer next to you. When you no longer hear it, you are with it.'],
+   rules:['Sixteen steps a bar: four to a beat, counted 1 e & a. Step 1 is beat 1, step 5 beat 2, step 9 beat 3, step 13 beat 4; the odd steps between are the “&” (3, 7, 11, 15).','The kick carries the weight, the snare (or clap) answers on 2 and 4, the hats keep the subdivision, the open hat lifts.','A kick never sits on the snare step in these beats.','On the pads, a hit counts within 80 ms of its click.'],
+   take:'A beat is a few sounds on fixed steps, played evenly. Place each sound where it belongs, then keep it there for eight bars.'},
+ hands:{how:['Play slowly enough that every hit is the same; speed comes from evenness, not the other way round.','Rest the fingers just above the pads and strike from the knuckle; let the pad throw the finger back.','Say the hands out loud: “R L R L”.'],
+   rules:['The hand of a pad is its column: 1 and 2 left, 3 and 4 right.','Hand to hand: every hit within the evenness band of the others (a small bar over each cell shows its loudness).','Two fingers of one hand: alternate index and middle finger. The app hears the hits, not the fingers.'],
+   take:'Even hands first. Every beat on the pads is built on hits that sound alike.'},
+ beatlab:{how:['Listen to the whole beat once without writing. Then listen for one sound at a time: the kick, then the snare, then the hats.','Count the steps against the click: the kick on 1, on the “&” of 2, on 3?','Write what you hear, not what you expect. Then play it back and compare.'],
+   rules:['A cell is a step: sixteen a bar (eight in level 1, eighth notes).','A hat cell cycles: once closed, twice open, a third time nothing.','In “Vary a beat”, change only what the instruction names.'],
+   take:'Taking a beat down and changing it on purpose is how you learn its parts: every beat is a few decisions about where each sound goes.'},
+ aksak:{how:['Feel beats, not eighths: a short beat is two eighths, a long beat three. Step or clap the beats first.','Say the groups aloud: “1-2 1-2 1-2-3”. Never count “1 2 3 4 5 6 7”.','Start with one tap per beat, then fill in every eighth, then read.','The tempo number is eighth notes a minute.'],
   rules:['Short beat = 2 eighths, written as a quarter. Long beat = 3 eighths, written as a dotted quarter.','5/8 is 2 + 3 or 3 + 2. 7/8 is 2 + 2 + 3, 3 + 2 + 2 or 2 + 3 + 2. The 9/8 aksak is 2 + 2 + 2 + 3.','The beams on the page show the groups: read by beam.','3 + 3 + 2 fills a bar of 4/4 exactly: it is the uneven grouping inside ordinary time.'],
   take:'An uneven meter is a small number of beats of two lengths. Once you hear long and short, 9/8 has four beats and is no harder than 4/4.'},
 twohands:{how:['Learn each hand alone first, then put them together slowly. Speed comes last.','Say where the hands meet: “together, right, left, together”. The meeting points are the map.','Keep the steady hand automatic. If it stops when the other hand gets hard, slow down until it does not.','On the pads columns 1 and 2 are the left hand, 3 and 4 the right; on the keys F is the left hand, J the right. Keep the fingers resting on them.'],
@@ -4060,7 +4264,10 @@ function lessonCard(x,g){const L=LESSONS[x.id];if(!L)return '';
   <div class="lc3"><div><h4>How to practise it</h4><ul>${L.how.map(t=>`<li>${t}</li>`).join('')}</ul></div>
   <div><h4>Rules to memorize</h4><ul>${L.rules.map(t=>`<li>${t}</li>`).join('')}</ul></div></div>
   <p class="lctake"><b>Take-away.</b> ${L.take}</p>${LESSON_NOTES[x.id]?`<div class="lcnotes"><button class="btn small" data-act="notes" data-g="${x.id}">Open the full notes · ${LESSON_NOTES[x.id].length} chapters</button><span class="muted">${LESSON_NOTES[x.id].map(n=>n.h).join(' · ')}</span></div>`:''}</details>`;}
-const LOBBY_NOTES={pulse:'Continuous: the click never stops. The pads are the default once a pad has been pressed: a key has no loudness; a pad sends how hard you hit, which the accent levels (13–15) need. The hold bar counts clean bars in a row (every written hit on time, nothing extra); the level unlocks at 24 when your tightness over the hits in that run, and over the last 16, is within the standard (the average spread around your own placement: a moving average, not hit by hit). The fire shows the run. Lean (where you sit against the click) is shown, not judged: tapping to a click, most people land 20–60 ms before it while feeling dead on; strumming into the mic you hear your own hit and that mostly disappears. Taps are corrected by the latency your audio device reports (shown below).',
+const LOBBY_NOTES={grooves:'Continuous: the click never stops and the beat is a step grid on a page that stands still: two bars a line, three lines. Each pattern is held for eight bars, then the next is drawn. Play it on the pads, one pad for each sound (the pad keys stand in for the pads on the keys). The marks on the cells show each hit after the fact: green on time, amber off, a red ring missed.',
+ hands:'Continuous, on the pads (or the pad keys): the closed-hat pads are 5 (left hand) and 8 (right hand), the snares 6 (left) and 7 (right). Each hit must come from its hand: the column of the pad.',
+ beatlab:'On the screen, untimed. Click a cell to put a hit there or take it away; a hat cell goes closed, open, nothing. Check when the grid is what you hear.',
+ pulse:'Continuous: the click never stops. The pads are the default once a pad has been pressed: a key has no loudness; a pad sends how hard you hit, which the accent levels (13–15) need. The hold bar counts clean bars in a row (every written hit on time, nothing extra); the level unlocks at 24 when your tightness over the hits in that run, and over the last 16, is within the standard (the average spread around your own placement: a moving average, not hit by hit). The fire shows the run. Lean (where you sit against the click) is shown, not judged: tapping to a click, most people land 20–60 ms before it while feeling dead on; strumming into the mic you hear your own hit and that mostly disappears. Taps are corrected by the latency your audio device reports (shown below).',
 rhyread:'Continuous: the click never stops, and the music is a page that stands still, so you read ahead while you play. On the keys or the pads a dotted quarter or longer is held for its length (on the pads, until the pad is let go); shorter notes are a tap. The accent levels (29–31) are played on the pads.',
 rhytheory:'Screen only, no tapping: counting, values, meter, swing vocabulary, the road map of a chart, accents and articulation. Writing a heard bar down is the game Rhythm Dictation.',
 rhydict:'Screen only. One bar of clicks counts you in, then the bar plays with the click, every note for its written length; you write it value by value (w h q e s, dot, rest, triplet, tie) and it is drawn as you go. Graded on the sound: where the notes start and where the silences are, so a tie and a longer value both count. In 6/8 the click is the dotted quarter.',
@@ -4148,6 +4355,9 @@ function setupHTML(x,g,sel,head){const lv=x.levels[sel-1];
 
 const spGiven=()=>S&&S.q&&S.q.given&&S.q.given.every((v,i)=>v===S.q.answer[i])?S.q.given.length:0;
 function answerUI(q,done){const dis=done?'disabled':'';
+  if(q.ui==='grid'){if(!done)return `<div class="gridwrap">${gridSVG(S.grid,{edit:q.grid.edit})}</div><div class="tools"><button class="btn primary" data-act="gcheck">Check (Enter)</button><button class="btn small ghost" data-act="greset">Start again</button></div>`;
+    const last=S.answers.at(-1),gv=last&&last.given,yours={steps:q.full.steps,bars:1,lanes:Object.assign({},q.grid.start.lanes,gv||{})};
+    return `<div class="gridpair"><div><div class="eyebrow">Yours</div><div class="gridwrap">${gridSVG(yours,{marks:blDiff(q,gv)})}</div></div><div><div class="eyebrow">The answer</div><div class="gridwrap">${gridSVG(q.full)}</div></div></div><p class="note">○ a hit that belongs there and is missing · × a hit that does not belong there.</p>`;}
   /* q.row: the choices are a scale (intervals small to large, degrees 1 to 7): small boxes in that order on one line, short labels from q.chLab */
   if(q.ui==='choices')return `<div class="choices${q.row?' chrow':''}">${q.choices.map((c,i)=>{let cls='';if(done){if(c===q.answer)cls='right';else if(S.answers.at(-1).given===c)cls='wrong';}return `<button class="choice ${cls}" data-act="ans" data-v="${esc(c)}" ${dis}${q.row?` title="${esc(c)}"`:''}>${i<9?`<kbd>${i+1}</kbd>`:q.row?'<kbd>&nbsp;</kbd>':''}<span>${q.chLab&&q.chLab[c]||c}</span></button>`;}).join('')}</div>`;
   if(q.ui==='pc')return `<div class="keys pc">${PCN.map((n,p)=>{let cls=n.length>1?'sharp':'';if(done){if(p===q.answer)cls+=' right';else if(S.answers.at(-1).given===p)cls+=' wrong';}return `<button class="key ${cls}" data-act="ans" data-v="${p}" ${dis}>${n}</button>`;}).join('')}</div>`;
@@ -4435,6 +4645,11 @@ document.addEventListener('click',e=>{const hit=e.target.closest('.fb-hit');
   else if(a==='answerwith'){const g=G(view.gid);g.opts=Object.assign({},g.opts||{},{tapMic:b.dataset.k==='pads'});AVAIL_CLEAR();saveGame(view.gid);if(b.dataset.k==='pads')padInit();render();}
   else if(a==='swapinput'){swapInput(b.dataset.g);view.sel=undefined;render();}
   else if(a==='sp')spellKey(b.dataset.v);
+  else if(a==='gcell'){if(S&&!S.locked&&S.q.ui==='grid'){const v=b.dataset.l,i=+b.dataset.i,L=S.grid.lanes,set=(w,on)=>{L[w]=L[w].slice(0,i)+(on?'x':'.')+L[w].slice(i+1);};
+      if((v==='C'||v==='O')&&L.C!==undefined&&L.O!==undefined&&S.q.grid.edit.includes('C')&&S.q.grid.edit.includes('O')){const st=L.C[i]==='x'?'C':L.O[i]==='x'?'O':'';set('C',st==='');set('O',st==='C');}   /* a hat cell: nothing → closed → open → nothing */
+      else set(v,L[v][i]!=='x');render();}}
+  else if(a==='gcheck'){if(S&&!S.locked&&S.q.ui==='grid')answer(S.q.grid.edit.reduce((o,v)=>(o[v]=S.grid.lanes[v],o),{}));}
+  else if(a==='greset'){if(S&&!S.locked&&S.q.ui==='grid'){S.grid=blClone(S.q.grid.start);render();}}
   else if(a==='rwv')rwAdd(b.dataset.v);else if(a==='rwundo')rwUndo();else if(a==='rwp')rwPitch(b.dataset.v);else if(a==='rwcheck'){if(S&&!S.locked&&rwFull()&&rwPitched())answer(S.rw.ev.map(e=>({...e})));}
   else if(a==='rwt'){if(S&&!S.locked){const W=S.rw,k=b.dataset.v;if(k==='trip'){W.trip=W.trip?0:(W.trip=Date.now()%100000+1);W.tsum=0;}else W[k]=!W[k];render();}}
   else if(a==='spdel'){if(S.spell.length>spGiven())S.spell.pop();render();}
@@ -4511,6 +4726,7 @@ document.addEventListener('keydown',e=>{if(e.target.id==='chatin'){if(e.key==='E
   if(k==='h'||k==='H'){if(!S.hinted)document.querySelector('[data-act="hint"]')?.click();return;}
   if(k==='p'||k==='P'){if(q.audio)replayAudio();return;}
   if(q.ui==='tap'&&k===' '){e.preventDefault();if(e.repeat)return;if(TAP)tapHit();else tapBegin();return;}
+  if(q.ui==='grid'&&k==='Enter'){e.preventDefault();document.querySelector('[data-act="gcheck"]')?.click();return;}
   if(q.ui==='choices'&&/^[1-9]$/.test(k)){const i=+k-1;if(i<q.choices.length)answer(q.choices[i]);return;}
   if(q.ui==='spell'){if(k==='['||k==='-'){S.acc=S.acc===-1?-2:-1;render();return;}if(k===']'||k==='='||k==='#'){S.acc=S.acc===1?2:1;render();return;}if(k==='0'){S.acc=0;render();return;}   /* flat or sharp pressed twice = the double */
     if(k==='Backspace'){e.preventDefault();if(S.spell.length>spGiven())S.spell.pop();render();return;}if(q.tokens)return;const L=k.toUpperCase();if('CDEFGAB'.includes(L)&&L.length===1)spellKey(L);return;}

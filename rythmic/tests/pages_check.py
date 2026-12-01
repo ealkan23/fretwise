@@ -45,6 +45,8 @@ try:
     pg.add_init_script("if(localStorage.getItem('fretwise-v1')===null)localStorage.setItem('fretwise-v1',%s)"%repr(FW))
     pg.goto('http://localhost:8796/index.html');pg.wait_for_timeout(900)
     pages(pg,'blank')
+    miss=pg.evaluate("GAMES.filter(x=>!LESSONS[x.id]||(['grooves','hands','beatlab'].includes(x.id)&&!LOBBY_NOTES[x.id])).map(x=>x.id)")
+    if miss:bad.append(('no lesson card or lobby note',miss))
     made=pg.evaluate(MAKE);print('made-up store:',made)
     if pg.evaluate("['rhytheory','rhydict','pulse'].filter(k=>!(STORE.games[k]&&STORE.games[k].n>0)).length"):bad.append(('made-up store has no answers in three games',made))
     pg.reload();pg.wait_for_timeout(900);pages(pg,'made-up')

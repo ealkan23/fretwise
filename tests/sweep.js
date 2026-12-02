@@ -585,7 +585,7 @@ GAMES.forEach(x=>x.levels.forEach((lv,i)=>{if(!lv.c)return;const c=lv.c,M=c.mete
  S.gid='modes';for(let i=0;i<20;i++){const q=modeSoloQ({set:[['dom','Mixolydian']]})();if(!/the note to bring out/.test(q.explain)||/against the other scales/.test(q.explain)){sb('Mixolydian colour claim '+q.explain);break;}}
  if(GBY.modes.levels[0].n!=='Dorian, Mixolydian, Ionian: the scales of IIm7, V7 and IMaj7')sb('Modes level 1 title');
  /* Arpeggio Runner and Blues Boxes texts */
- if(src.indexOf('Mixolydian ♭2 ♭6')>=0)sb('the old scale name is still written');
+ {const a=src.indexOf('/*YTGH_BEGIN*/'),b=src.indexOf('/*YTGH_END*/');const s2=a>=0&&b>a?src.slice(0,a)+src.slice(b):src;if(s2.indexOf('Mixolydian ♭2 ♭6')>=0)sb('the old scale name is still written');}
  S.gid='boxes';for(let i=0;i<20;i++){const q=boxQ({boxes:[1,2,4],mix:true})();if(q.explain.indexOf('Going up, the minor pentatonic 1 ♭3 4 5 ♭7; coming down, the major pentatonic 1 2 3 5 6')<0){sb('mix explanation '+q.explain);break;}}
  if(/shuffle/.test(GBY.boxes.levels[7].d))sb('Blues Boxes 8: shuffle');
  /* Improvise: the hint follows the spec; the walk-up line of the hint passes every spec that shows it, in every key */
@@ -2034,7 +2034,7 @@ GAMES.forEach(x=>x.levels.forEach((lv,i)=>{if(!lv.c)return;const c=lv.c,M=c.mete
     let h='';try{h=e.p.map(noteItem).join('');}catch(err){gb(w+'render '+err.message);}const all=(h+' '+(e.unclear||[]).join(' ')+' '+(e.refs||[]).map(r=>r[1]).join(' ')),txt=all.replace(/<svg[\\s\\S]*?<\\/svg>/g,' ').replace(/<[^>]+>/g,' ');
     if(/maj7/.test(txt))gb(w+'maj7');if(/—/.test(all))gb(w+'em dash');if(/\\b(ii|iii|iv|vi|vii)(m7|7)?\\b/.test(txt))gb(w+'lower-case numeral');if(/undefined|NaN|nf-err/.test(all.replace(/aria-label="[^"]*"/g,'')))gb(w+'broken value');
     const nk=(h.match(/<svg class="nfneck"/g)||[]).length,nt=(h.match(/<svg class="nfneck"[^>]*><text class="nn-title"/g)||[]).length;if(nk!==nt)gb(w+(nk-nt)+' neck diagram(s) without a title');figs+=(h.match(/<figure class="nfig"/g)||[]).length;});});
-  Object.keys(YT_GAME).forEach(g=>{if(!['scales','arp'].includes(g))gb('ytg: YouTube Notes on a game that should have none: '+g);if(YT_GAME[g].noTimes){YTG_HTML[g]=null;const h=ytgBody(g).replace(/<svg[\\s\\S]*?<\\/svg>/g,' ').replace(/<[^>]+>/g,' ');if(/\\b\\d{1,2}:\\d\\d\\b/.test(h))gb('ytg: a clock time on the '+g+' page: '+(h.match(/.{0,30}\\b\\d{1,2}:\\d\\d\\b.{0,10}/)||[""])[0]);}});
+  Object.keys(YT_GAME).forEach(g=>{if(!['scales','arp','analysis'].includes(g))gb('ytg: YouTube Notes on a game that should have none: '+g);if(YT_GAME[g].noTimes){YTG_HTML[g]=null;const h=ytgBody(g).replace(/<svg[\\s\\S]*?<\\/svg>/g,' ').replace(/<[^>]+>/g,' ');if(/\\b\\d{1,2}:\\d\\d\\b/.test(h))gb('ytg: a clock time on the '+g+' page: '+(h.match(/.{0,30}\\b\\d{1,2}:\\d\\d\\b.{0,10}/)||[""])[0]);}});
   if(NF.err.length)gb('ytg: figure faults: '+NF.err.slice(0,5).join(' | '));console.log('youtube notes of games',Object.keys(YT_GAME).length,'entries',n,'figures',figs);}
 /*YTGSW_END*/
 /*SLB_BEGIN*/

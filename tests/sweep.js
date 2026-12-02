@@ -807,10 +807,10 @@ GAMES.forEach(x=>x.levels.forEach((lv,i)=>{if(!lv.c)return;const c=lv.c,M=c.mete
   const r5=new Set();for(let i=0;i<300;i++){const q=lv('outer',5)();r5.add(q.choices.join(' '));if(q.choices.includes('6')||!q.choices.includes(q.answer)){sb('Bass & Top 5 offers 6');break;}if(/the <b>[1357]<\\/b> of the chord/.test(q.explain)){sb('“the 5 of the chord”');break;}}if(r5.size!==1)sb('Bass & Top 5 rows '+[...r5].join(' | '));
   for(const L of [1,2,4,6]){const tk=new Set();GBY.outer.levels[L-1].g.forEach((g,gi)=>{for(let i=0;i<80;i++)tk.add(lv('outer',L,gi)().tokens.join(' '));});if(tk.size!==1)sb('Bass & Top '+L+': the token row changes with the answer');}
   for(let i=0;i<120;i++){const q=lv('outer',6,i%2)();if(/9th/.test(q.explain)){sb('“9th” beside 11 and 13');break;}}}
- {for(let i=0;i<80;i++){const q=lv('sing',3)();played.length=0;q.audio();if(q.prompt.indexOf('('+nameOf(played[0])+')')<0){sb('Sing It 3 names another octave than it plays: '+q.prompt);break;}if(/tune/i.test(q.hint+q.explain)){sb('a tune in Sing It 3');break;}}
-  for(const L of [1,2,5,6])for(let i=0;i<80;i++){const q=lv('sing',L)(),d=q.degs[0];if(d==='1'&&/walk|step up/.test(q.hint)){sb('Sing It: a walk to 1');break;}if(/step up the scale to [♭♯]/.test(q.hint)||(/[♭♯]/.test(d)&&L===6&&!/half step/.test(q.hint))){sb('Sing It '+L+' hint for '+d+': '+q.hint);break;}}
-  for(const gi of [0,1])for(let i=0;i<60;i++){const q=lv('sing',8,gi)();if(q.degs.some((d,j)=>d!==DEG_ORDER[mod(q.target[j]-q.tonicPc,12)])){sb('Sing It 8: a label that is not a degree of the key: '+q.degs.join(' '));break;}}
-  if(/^♭2 ♭3 ♯4 ♭6 ♭7 against/.test(GBY.sing.levels[5].d))sb('Sing It 6 description');}
+ {for(let i=0;i<80;i++){const q=lv('sing',4)();played.length=0;q.audio();if(q.prompt.indexOf('('+nameOf(played[0])+')')<0){sb('Sing It 3 names another octave than it plays: '+q.prompt);break;}if(/tune/i.test(q.hint+q.explain)){sb('a tune in Sing It 3');break;}}
+  for(const L of [2,3,6,7])for(let i=0;i<80;i++){const q=lv('sing',L)(),d=q.degs[0];if(d==='1'&&/walk|step up/.test(q.hint)){sb('Sing It: a walk to 1');break;}if(/step up the scale to [♭♯]/.test(q.hint)||(/[♭♯]/.test(d)&&L===7&&!/half step/.test(q.hint))){sb('Sing It '+L+' hint for '+d+': '+q.hint);break;}}
+  for(const gi of [0,1])for(let i=0;i<60;i++){const q=lv('sing',9,gi)();if(q.degs.some((d,j)=>d!==DEG_ORDER[mod(q.target[j]-q.tonicPc,12)])){sb('Sing It 8: a label that is not a degree of the key: '+q.degs.join(' '));break;}}
+  if(/^♭2 ♭3 ♯4 ♭6 ♭7 against/.test(GBY.sing.levels[6].d))sb('Sing It 6 description');}
  {const idx=q=>q.key.replace(/^ss-\\d+-/,'').split('.').map(Number);
   for(let i=0;i<400;i++){const a=idx(lv('sightsing',5)()),b=idx(lv('sightsing',6)()),c=idx(lv('sightsing',8)());if(!(a.includes(-1)||a.includes(7))){sb('Sing the Page 5 without the 7 below or the tonic above: '+a);break;}if(!b.some((x,j)=>j&&Math.abs(x-b[j-1])>1)){sb('Sing the Page 6 without a skip: '+b);break;}if(!c.some(x=>x===5||x===6||x===-1)){sb('Sing the Page 8 without ♭6, ♭7 or the raised 7: '+c);break;}}
   if(!/pitches checked/.test(GBY.sightsing.levels[8].n))sb('Sing the Page 9 name');}
@@ -826,15 +826,15 @@ GAMES.forEach(x=>x.levels.forEach((lv,i)=>{if(!lv.c)return;const c=lv.c,M=c.mete
     if(!micGrade(q,{notes:N([m])}).ok||!micGrade(q,{notes:N([m-12])}).ok||!micGrade(q,{notes:N([m+12])}).ok){sb('a single sung note in any octave');break;}
     if(!micGrade(q,{notes:N([T(q.tonicPc),m])}).ok){sb('the tonic, then the right note, fails');break;}if(!micGrade(q,{notes:N([T(q.tonicPc),T(q.tonicPc)+2,m])}).ok){sb('a walk to the right note fails');break;}
     const w=m+(mod(m+1-q.tonicPc,12)===0?2:1);if(micGrade(q,{notes:N([m,w])}).ok){sb('the right note, then a wrong last note, passes');break;}}
-  for(const [id,L,gi] of [['sing',7,0],['sing',7,1],['sing',8,0],['sing',8,1],['sing',10,0],['sing',11,0],['sightsing',1,0],['sightsing',6,0],['sightsing',8,0]])for(let i=0;i<40;i++){const q=lv(id,L,gi)(),t=q.target;if(!q.voice||q.tonicPc==null){sb('voice line flags '+id+' '+L);break;}
+  for(const [id,L,gi] of [['sing',8,0],['sing',8,1],['sing',9,0],['sing',9,1],['sing',11,0],['sing',12,0],['sightsing',1,0],['sightsing',6,0],['sightsing',8,0]])for(let i=0;i<40;i++){const q=lv(id,L,gi)(),t=q.target;if(!q.voice||q.tonicPc==null){sb('voice line flags '+id+' '+L);break;}
     if(!micGrade(q,{notes:N(t)}).ok){sb('a voice line fails its own notes '+id+' '+L);break;}let lead=t[0]-mod(t[0]-q.tonicPc,12);if(lead===t[0])lead-=12;
     const r=micGrade(q,{notes:N([lead].concat(t))});if(!r.ok){sb('a leading tonic before a right line fails: '+id+' '+L+' '+q.label);break;}if(mod(lead-t[0],12)!==0)seenM++;
     const wr=t[0]+[1,2,3].find(o=>mod(t[0]+o-q.tonicPc,12)!==0&&t[0]+o!==t[1]);if(micGrade(q,{notes:N([wr].concat(t))}).ok){sb('a leading wrong note before a right line passes: '+id+' '+L);break;}
     if(micGrade(q,{notes:N([lead,lead+7].concat(t))}).ok&&mod(lead+7-t[0],12)!==0){sb('two extra notes before a line pass');break;}}
   if(!seenM)sb('no leading tonic different from the first note was tried');
-  for(let i=0;i<60;i++){const q=lv('sing',3)(),m=q.target[0],g=m-q.from.up;if(!micGrade(q,{notes:N([m])}).ok||!micGrade(q,{notes:N([m-12])}).ok||!micGrade(q,{notes:N([g,m])}).ok){sb('Sing It 3: the right note fails');break;}if(micGrade(q,{notes:N([g,m-12])}).ok){sb('“'+q.label+'”: the given note and then the note below it passes');break;}}}
+  for(let i=0;i<60;i++){const q=lv('sing',4)(),m=q.target[0],g=m-q.from.up;if(!micGrade(q,{notes:N([m])}).ok||!micGrade(q,{notes:N([m-12])}).ok||!micGrade(q,{notes:N([g,m])}).ok){sb('Sing It 3: the right note fails');break;}if(micGrade(q,{notes:N([g,m-12])}).ok){sb('“'+q.label+'”: the given note and then the note below it passes');break;}}}
  /* --- 4. any octave, but the shape must be right --- */
- {const list=[['tunes',1,0],['tunes',2,0],['tunes',4,0],['tunes',7,0],['tunes',9,0],['cr',1,0],['cr',3,0],['cr',4,0],['cr',5,0],['cr',7,0],['cr',8,0],['cr',9,0],['sing',7,0],['sing',8,0],['sing',10,0],['sightsing',3,0],['sightsing',7,0],['sightsing',9,0],['outer',7,0],['outer',8,0],['eariv',11,0]];let flips=0;
+ {const list=[['tunes',1,0],['tunes',2,0],['tunes',4,0],['tunes',7,0],['tunes',9,0],['cr',1,0],['cr',3,0],['cr',4,0],['cr',5,0],['cr',7,0],['cr',8,0],['cr',9,0],['sing',8,0],['sing',9,0],['sing',11,0],['sightsing',3,0],['sightsing',7,0],['sightsing',9,0],['outer',7,0],['outer',8,0],['eariv',11,0]];let flips=0;
   for(const [id,L,gi] of list)for(let i=0;i<25;i++){const q=lv(id,L,gi)(),t=q.target,ex=t.filter((m,j)=>!j||m!==t[j-1]);if(ex.length<2)continue;if(!q.contour||!q.octaveFree){sb('no contour on '+id+' '+L+' '+q.key);break;}
     if(!take(q,t).ok||!take(q,t.map(m=>m+12)).ok||!take(q,t.map(m=>m-12)).ok){sb('a phrase in another octave fails: '+id+' '+L+' '+q.key);break;}
     const j=t.findIndex((m,k)=>k&&m!==t[k-1]),fl=t.map((m,k)=>k>=j?m-12:m);if(q.targets&&q.targets.length>1)continue;const r=take(q,fl);flips++;if(r.ok){sb('a line with one leap turned over passes: '+id+' '+L+' '+q.key);break;}if(!r.shapeWhy||!/notes \\d+ and \\d+/.test(r.shapeWhy)){sb('no word on the note that went the wrong way: '+id+' '+L);break;}}
@@ -844,8 +844,8 @@ GAMES.forEach(x=>x.levels.forEach((lv,i)=>{if(!lv.c)return;const c=lv.c,M=c.mete
   let hbt=null;for(let i=0;i<4000&&!hbt;i++){const q=GBY.tunes.levels[6].g[0]();if(q.key==='tu-birthday-2t')hbt=q;}if(!hbt)sb('Happy Birthday phrase 3 in time not found');else{const t=hbt.target,j=t.findIndex((m,k)=>k&&m-t[k-1]===12);if(j<0||!take(hbt,t).ok||take(hbt,t.map((m,k)=>k>=j?m-12:m)).ok)sb('Happy Birthday phrase 3 in time: the octave leap');}
   const two=M({key:'x',label:'x',prompt:'x',explain:'x',target:[60,67],octaveFree:true,contour:true,names:['C','G'],degs:['1','5']});S.gid='cr';
   if(!micGrade(two,{notes:N([60,67])}).ok||!micGrade(two,{notes:N([48,55])}).ok||!micGrade(two,{notes:N([72,79])}).ok)sb('a 5th above in three octaves');const r4=micGrade(two,{notes:N([60,55])});if(r4.ok||!/goes up a perfect 5th/.test(r4.shapeWhy||'')||!/went down a perfect 4th/.test(r4.shapeWhy||''))sb('a 5th above played a 4th below: '+r4.ok+' '+r4.shapeWhy);
-  for(const [id,L] of [['eardeg',4],['earmode',7],['sing',1],['sing',4],['sing',12]]){const q=lv(id,L)(),m=q.target[0];if(q.contour||!micGrade(q,{notes:N([m])}).ok||!micGrade(q,{notes:N([m+12])}).ok||!micGrade(q,{notes:N([m-24])}).ok||micGrade(q,{notes:N([m+1])}).ok)sb('a single-note question changed: '+id+' '+L);}
-  {const q=lv('sing',9)();if(q.contour||!micGrade(q,{notes:[{midi:q.target[0],mf:q.target[0],t:3000,dur:600,atk:true},{midi:q.target[0]-12,mf:q.target[0]-12,t:4200,dur:600,atk:true}]}).ok)sb('sing it, then play it: the two octaves');}
+  for(const [id,L] of [['eardeg',4],['earmode',7],['sing',2],['sing',5],['sing',13]]){const q=lv(id,L)(),m=q.target[0];if(q.contour||!micGrade(q,{notes:N([m])}).ok||!micGrade(q,{notes:N([m+12])}).ok||!micGrade(q,{notes:N([m-24])}).ok||micGrade(q,{notes:N([m+1])}).ok)sb('a single-note question changed: '+id+' '+L);}
+  {const q=lv('sing',10)();if(q.contour||!micGrade(q,{notes:[{midi:q.target[0],mf:q.target[0],t:3000,dur:600,atk:true},{midi:q.target[0]-12,mf:q.target[0]-12,t:4200,dur:600,atk:true}]}).ok)sb('sing it, then play it: the two octaves');}
   for(const g of GAMES)if(!CONTOUR_GAMES.includes(g.id)){S.gid=g.id;let hit=false;g.levels.forEach(l=>l.g.forEach(gen=>{if(hit)return;try{for(let i=0;i<3;i++){const q=gen();if(q&&q.contour){hit=true;sb('contour set outside the ear games: '+g.id);}}}catch(e){}}));}
   for(let i=0;i<60;i++){const q=lv('outer',7)();if(q.target.join()!==bassLine(q.target.map(m=>mod(m,12))).join()){sb('Bass & Top 7: the target is not the bass line as played');break;}}
   for(let i=0;i<40;i++){const q=lv('eariv',11)(),t=q.target;if(micGrade(q,{notes:N([t[0],t[1]-12])}).ok){sb('Play the tension: the simple interval passes');break;}}}
@@ -857,14 +857,14 @@ GAMES.forEach(x=>x.levels.forEach((lv,i)=>{if(!lv.c)return;const c=lv.c,M=c.mete
  const strip=h=>String(h).replace(/<b>[^<]*<\\/b>/g,'#').replace(/<[^>]+>/g,' ').replace(/\\s+/g,' ').trim();
  /* --- the ladders --- */
  if(GBY.sing.levels.length-(OSJ.sing||[]).length!==16||GBY.earprog.levels.length!==24||GBY.outer.levels.length!==12)sb('level counts: sing '+GBY.sing.levels.length+' earprog '+GBY.earprog.levels.length+' outer '+GBY.outer.levels.length);
- if(GBY.sing.levels[11].n!=='Find the tonic'||GBY.earprog.levels[18].n!=='Harmonise a melody: the whole key'||GBY.outer.levels[7].n!=='Play the top')sb('a new level is not appended');
- [['sing',12,'k'],['sing',13,'k'],['sing',14,'a'],['earprog',19,'k'],['earprog',20,'a'],['earprog',21,'k'],['earprog',22,'a'],['earprog',23,'k'],['outer',8,'k'],['outer',9,'a']].forEach(([g,i,f])=>{const n=LEVEL_NOTES[g][i];if(!n||!n[f])sb('level note form '+g+' '+(i+1));});
- {const st=GOALS.B.stages[4].steps.map(x=>x.join()),mo=GOALS.B.more.map(x=>x.slice(0,3).join());if(!st.includes('sing,13,15')||!st.includes('outer,9,12'))sb('goal B stage 5 lacks the new steps');if(!mo.includes('earprog,17,24')||mo.includes('earprog,17,19'))sb('goal B appendix: earprog 17–24');
-  if(!GOAL_WHY.B.steps['sing:13']||!GOAL_WHY.B.steps['outer:9'])sb('GOAL_WHY sing:13 / outer:9');if(!/eight bars/.test(GOALS.B.more.find(x=>x[0]==='earprog')[3])||!/secondary dominants/.test(GOALS.B.more.find(x=>x[0]==='earprog')[3]))sb('the appendix reason does not name the new levels');}
+ if(GBY.sing.levels[12].n!=='Find the tonic'||GBY.earprog.levels[18].n!=='Harmonise a melody: the whole key'||GBY.outer.levels[7].n!=='Play the top')sb('a new level is not appended');
+ [['sing',13,'k'],['sing',14,'k'],['sing',15,'a'],['earprog',19,'k'],['earprog',20,'a'],['earprog',21,'k'],['earprog',22,'a'],['earprog',23,'k'],['outer',8,'k'],['outer',9,'a']].forEach(([g,i,f])=>{const n=LEVEL_NOTES[g][i];if(!n||!n[f])sb('level note form '+g+' '+(i+1));});
+ {const st=GOALS.B.stages[4].steps.map(x=>x.join()),mo=GOALS.B.more.map(x=>x.slice(0,3).join());if(!st.includes('sing,14,16')||!st.includes('outer,9,12'))sb('goal B stage 5 lacks the new steps');if(!mo.includes('earprog,17,24')||mo.includes('earprog,17,19'))sb('goal B appendix: earprog 17–24');
+  if(!GOAL_WHY.B.steps['sing:14']||!GOAL_WHY.B.steps['outer:9'])sb('GOAL_WHY sing:13 / outer:9');if(!/eight bars/.test(GOALS.B.more.find(x=>x[0]==='earprog')[3])||!/secondary dominants/.test(GOALS.B.more.find(x=>x[0]==='earprog')[3]))sb('the appendix reason does not name the new levels');}
  for(const g of ['sing','earprog','outer']){const hs=LESSON_NOTES[g].map(c=>c.h);for(const h of {sing:['From the ear to the voice to the hand'],earprog:['Seventh chords of the key','The cycle in sevenths','Secondary dominants by ear','Major or minor II–V–I','Eight bars by ear'],outer:['The bass of a whole section']}[g])if(!hs.includes(h))sb('notes chapter missing: '+g+' '+h);}
  /* --- Sing It 13: hear it, sing it back --- */
  S.gid='sing';const TRI=new Set(['1','3','♭3','5']);
- {const byKey=new Map(),tonics=new Map();[0,1,2].forEach(gi=>{const len=gi+3;let leaps=0;for(let i=0;i<120;i++){const q=lv('sing',13,gi)(),t=q.target,tag='13.'+gi+' '+q.key+' '+q.degs.join(' ');
+ {const byKey=new Map(),tonics=new Map();[0,1,2].forEach(gi=>{const len=gi+3;let leaps=0;for(let i=0;i<120;i++){const q=lv('sing',14,gi)(),t=q.target,tag='13.'+gi+' '+q.key+' '+q.degs.join(' ');
    if(t.length!==len||q.degs.length!==len||q.names.length!==len){sb('length '+tag);continue;}
    if(!/^se-[Mm]-/.test(q.key))sb('key form '+q.key);const minor=q.key[3]==='m';
    if(!q.hideTarget||!q.contour||!q.voice||!q.octaveFree||q.repeats||q.metro)sb('flags '+tag);
@@ -882,10 +882,10 @@ GAMES.forEach(x=>x.levels.forEach((lv,i)=>{if(!lv.c)return;const c=lv.c,M=c.mete
   if(![...byKey.keys()].some(k=>k[3]==='m')||![...byKey.keys()].some(k=>k[3]==='M'))sb('13: major and minor');}
  /* --- Sing It 14 and 15: sing it, then play it --- */
  {if(ST_POOL.length<12)sb('tune phrases for level 15: '+ST_POOL.length);ST_POOL.forEach(([t,i])=>{const ns=tuneNotes(t.ph[i]),sl=tuneSlots(t.ph[i]);if(sl>6||sl<3||mod(ns[0].semi-ns.at(-1).semi,12)===0)sb('tune phrase '+t.id+' '+i);});
-  const seen=new Set();[[14,0],[14,1],[15,0]].forEach(([L,gi])=>{let leaps=0;for(let i=0;i<(L===15?400:120);i++){const q=lv('sing',L,gi)(),n=q.parts&&q.parts.n,t=q.target,tag=L+'.'+gi+' '+q.key;seen.add(q.key);
+  const seen=new Set();[[15,0],[15,1],[16,0]].forEach(([L,gi])=>{let leaps=0;for(let i=0;i<(L===16?400:120);i++){const q=lv('sing',L,gi)(),n=q.parts&&q.parts.n,t=q.target,tag=L+'.'+gi+' '+q.key;seen.add(q.key);
    if(!n||t.length!==2*n||t.slice(0,n).join()!==t.slice(n).join()){sb('two parts '+tag);continue;}const ph=t.slice(0,n);
-   if(!(L===14?/^sp-[Mm]-/:/^st-[a-z]+-\\d+$/).test(q.key))sb('key form '+tag);if(L===14&&n!==gi+3)sb('length '+tag);
-   if(L===15){const m=q.key.match(/^st-([a-z]+)-(\\d+)$/),tu=TUNES.find(x=>x.id===m[1]);if(!tu||!tu.ph[+m[2]]||tuneSlots(tu.ph[+m[2]])>6)sb('tune phrase of more than six slots '+tag);else if(tuneNotes(tu.ph[+m[2]]).map(x=>mod(x.semi,12)).join()!==ph.map(x=>mod(x-ph[0]+tuneNotes(tu.ph[+m[2]])[0].semi,12)).join())sb('the phrase is not the stored one '+tag);}
+   if(!(L===15?/^sp-[Mm]-/:/^st-[a-z]+-\\d+$/).test(q.key))sb('key form '+tag);if(L===15&&n!==gi+3)sb('length '+tag);
+   if(L===16){const m=q.key.match(/^st-([a-z]+)-(\\d+)$/),tu=TUNES.find(x=>x.id===m[1]);if(!tu||!tu.ph[+m[2]]||tuneSlots(tu.ph[+m[2]])>6)sb('tune phrase of more than six slots '+tag);else if(tuneNotes(tu.ph[+m[2]]).map(x=>mod(x.semi,12)).join()!==ph.map(x=>mod(x-ph[0]+tuneNotes(tu.ph[+m[2]])[0].semi,12)).join())sb('the phrase is not the stored one '+tag);}
    if(mod(ph[0]-ph.at(-1),12)===0)sb('the phrase begins and ends on one note name '+tag);if(!q.hideTarget||!q.voice||!q.octaveFree||q.repeats)sb('flags '+tag);
    ph.forEach((m,k)=>{if(mod(m-q.tonicPc,12)!==DEG_SEMI[q.degs[k]])sb('degree label '+tag);});
    if(strip(q.prompt).includes(q.degs.slice(0,n).join(' ')))sb('the prompt shows the degrees '+tag);
@@ -1154,10 +1154,10 @@ GAMES.forEach(x=>x.levels.forEach((lv,i)=>{if(!lv.c)return;const c=lv.c,M=c.mete
  {S.gid='tunes';const q=tunePhraseQ({time:true})();if(q.beatTol!==undefined||q.timeAll)sb('time fields leaked');S.gid='sightsing';}
  /* ---- intonation ---- */
  S.gid='sing';
- {if(MATCH_CENTS!==35||CENTS_STD!==20)sb('cents constants');if(!GBY.sing.levels[15].open||GBY.sing.levels[15].n!=='Match the note')sb('Match the note is not level 16, or not open');
+ {if(MATCH_CENTS!==35||CENTS_STD!==20)sb('cents constants');if(GBY.sing.levels[0].n!=='Match the note'||GBY.sing.levels[1].n!=='Tonic triad'||GBY.sing.levels[15].n!=='A tune phrase: sing it, then play it'||GBY.sing.levels.length!==17)sb('Sing It: Match the note is not level 1, or the ladder is not the old one behind it');{const m=REORDERS34.sing.m,img=Array.from({length:17},(_,i)=>m[i+1]||i+1);if(m[16]!==1||m[1]!==2||m[15]!==16||m[17]||new Set(img).size!==17||Math.min(...img)!==1||Math.max(...img)!==17)sb('REORDERS34 is not the move 16 to 1');if(!LEVEL_NOTES.sing[0].k||!/One note is played/.test(LEVEL_NOTES.sing[0].k[0])||!/direct test of hearing/.test(JSON.stringify(LEVEL_NOTES.sing[1]))||!/phrases of real tunes/.test(JSON.stringify(LEVEL_NOTES.sing[15]))||LEVEL_NOTES.sing.length!==17)sb('Sing It: the level notes did not move with the levels');}
   if(Math.abs(centsOff(57.3,57)-30)>1e-6||Math.abs(centsOff(68.7,57)+30)>1e-6||Math.abs(centsOff(45,57))>1e-6)sb('centsOff');
   const one=(m,c)=>({notes:[{midi:Math.round(m+c/100),mf:m+c/100,t:600,dur:1500}],firstAt:600}),pcs=new Set();
-  for(let i=0;i<200;i++){const q=gen('sing',16)(),m=q.target[0];pcs.add(q.key);if(q.key!=='sm-'+mod(m,12)||m<45||m>64||q.cents!==35||!q.voice||!q.octaveFree||q.target.length!==1)sb('match question '+q.key);
+  for(let i=0;i<200;i++){const q=gen('sing',1)(),m=q.target[0];pcs.add(q.key);if(q.key!=='sm-'+mod(m,12)||m<45||m>64||q.cents!==35||!q.voice||!q.octaveFree||q.target.length!==1)sb('match question '+q.key);
    for(const c of [0,30,-30,34])if(!micGrade(q,one(m,c)).ok)sb('match: '+c+' cents fails');
    for(const c of [40,-40,36,49]){const r=micGrade(q,one(m,c));if(r.ok||!r.centsOut||Math.abs(r.cents-c)>0.01)sb('match: '+c+' cents passes');}
    if(!micGrade(q,one(m+12,-30)).ok||!micGrade(q,one(m-12,25)).ok)sb('match: another octave fails');if(micGrade(q,one(m+12,40)).ok)sb('match: 40 cents in another octave passes');
@@ -1166,15 +1166,15 @@ GAMES.forEach(x=>x.levels.forEach((lv,i)=>{if(!lv.c)return;const c=lv.c,M=c.mete
    const fb=micFeedbackExtra(q,micGrade(q,one(m,-40)));if(!/40 cents flat/.test(fb)||!/outside the 35 cents/.test(fb))sb('match feedback: '+fb);if(!/30 cents sharp/.test(micFeedbackExtra(q,micGrade(q,one(m,30)))))sb('match feedback sharp');}
   if(pcs.size!==12)sb('match: pitch classes '+pcs.size);
   /* other levels keep the nearest half step: 45 cents flat still passes */
-  {const q=gen('sing',2)(),m=q.target[0];if(q.cents!==undefined||!micGrade(q,one(m,-45)).ok)sb('a degree 45 cents flat fails');}
+  {const q=gen('sing',3)(),m=q.target[0];if(q.cents!==undefined||!micGrade(q,one(m,-45)).ok)sb('a degree 45 cents flat fails');}
   /* the stored value is the mean of the take's cents */
-  {const offs=[10,-20,35,-42,5,0,-15,25];for(let i=0;i<40;i++){const q=gen('sing',7,i%2)(),t=q.target,res={notes:t.map((m,j)=>({midi:m,mf:m+offs[j]/100,t:500+j*900,dur:700})),firstAt:500},r=micGrade(q,res),want=t.map((m,j)=>Math.abs(offs[j])).reduce((a,b)=>a+b,0)/t.length,got=takeCents(q,r);
+  {const offs=[10,-20,35,-42,5,0,-15,25];for(let i=0;i<40;i++){const q=gen('sing',8,i%2)(),t=q.target,res={notes:t.map((m,j)=>({midi:m,mf:m+offs[j]/100,t:500+j*900,dur:700})),firstAt:500},r=micGrade(q,res),want=t.map((m,j)=>Math.abs(offs[j])).reduce((a,b)=>a+b,0)/t.length,got=takeCents(q,r);
     if(!r.ok||got===null||Math.abs(got-want)>0.01)sb('takeCents '+got+' against '+want);
     const keep=S,g={pl:[]},it={};S={gid:'sing',micResult:r,used:new Set()};let e;try{e=perfLog(g,q,it,true);}finally{S=keep;}if(!e||e.ct===undefined||Math.abs(e.ct-want)>0.051||g.pl.at(-1).ct!==e.ct)sb('the log entry does not keep the cents: '+(e&&e.ct)+' against '+want);
     const up=micGrade(q,{notes:res.notes.map(n=>({midi:n.midi+12,mf:n.mf+12,t:n.t,dur:n.dur})),firstAt:500});if(Math.abs(takeCents(q,up)-want)>0.01)sb('takeCents in another octave');}
    /* a two-part take: the sung part only */
-   for(let i=0;i<20;i++){const q=gen('sing',14)(),n=q.parts.n,t=q.target,r=micGrade(q,{notes:t.map((m,j)=>({midi:m,mf:m+(j<n?0.2:0),t:500+j*900,dur:700})),firstAt:500});if(!r.ok||Math.abs(takeCents(q,r)-20)>0.01)sb('takeCents of a two-part take '+takeCents(q,r));}
-   {const q=gen('sing',9)(),m=q.target[0],r=micGrade(q,{notes:[{midi:m,mf:m-0.3,t:500,dur:900,atk:true},{midi:m,mf:m,t:1800,dur:900,atk:true}],firstAt:500});if(r.ok&&Math.abs(takeCents(q,r)-30)>0.01)sb('takeCents of sing-then-play '+takeCents(q,r));}
+   for(let i=0;i<20;i++){const q=gen('sing',15)(),n=q.parts.n,t=q.target,r=micGrade(q,{notes:t.map((m,j)=>({midi:m,mf:m+(j<n?0.2:0),t:500+j*900,dur:700})),firstAt:500});if(!r.ok||Math.abs(takeCents(q,r)-20)>0.01)sb('takeCents of a two-part take '+takeCents(q,r));}
+   {const q=gen('sing',10)(),m=q.target[0],r=micGrade(q,{notes:[{midi:m,mf:m-0.3,t:500,dur:900,atk:true},{midi:m,mf:m,t:1800,dur:900,atk:true}],firstAt:500});if(r.ok&&Math.abs(takeCents(q,r)-30)>0.01)sb('takeCents of sing-then-play '+takeCents(q,r));}
    /* a guitar game stores no cents */
    {const keep=S,q=gen('tunes',1)(),r=micGrade(q,{notes:q.target.map((m,j)=>({midi:m,mf:m+0.2,t:500+j*900,dur:700})),firstAt:500}),g={pl:[]};S={gid:'tunes',micResult:r,used:new Set()};let e;try{e=perfLog(g,q,{},true);}finally{S=keep;}if(e&&e.ct!==undefined)sb('a guitar game stores cents');}}
   }
@@ -1221,8 +1221,8 @@ GAMES.forEach(x=>x.levels.forEach((lv,i)=>{if(!lv.c)return;const c=lv.c,M=c.mete
  /* ---- goals, notes ---- */
  {const st=GOALS.B.stages[4].steps.map(x=>x.join()),mo=GOALS.B.more.map(x=>x.slice(0,3).join());if(!st.includes('outer,9,12'))sb('goal B: Bass & Top 9 to 12');if(!mo.includes('sightsing,1,13')||mo.includes('sightsing,1,9'))sb('goal B appendix: Sing the Page 1 to 13');
   if(!/levels 11 and 12/.test(GOAL_WHY.B.steps['outer:9'][1]))sb('the reason of outer:9 was not extended');
-  for(const [g,from,to] of [['sightsing',10,13],['sing',16,16],['outer',11,12]])for(let L=from;L<=to;L++){const n=LEVEL_NOTES[g][L-1];if(!n||!(n.k||n.a))sb('level note '+g+' '+L);}
-  for(const [g,L] of [['sightsing',10],['sightsing',11],['sightsing',12],['sightsing',13],['sing',16]])if(!/real voice/.test(JSON.stringify(LEVEL_NOTES[g][L-1])))sb('the note of '+g+' '+L+' does not say it is untested with a voice');
+  for(const [g,from,to] of [['sightsing',10,13],['sing',1,16],['outer',11,12]])for(let L=from;L<=to;L++){const n=LEVEL_NOTES[g][L-1];if(!n||!(n.k||n.a))sb('level note '+g+' '+L);}
+  for(const [g,L] of [['sightsing',10],['sightsing',11],['sightsing',12],['sightsing',13],['sing',1]])if(!/real voice/.test(JSON.stringify(LEVEL_NOTES[g][L-1])))sb('the note of '+g+' '+L+' does not say it is untested with a voice');
   for(const [g,hs] of [['sightsing',['Wider skips: inside IV and V7','Four bars','Tunes from the page','In time']],['sing',['In tune: cents, and Match the note']],['outer',['The bass is not always the root']]])hs.forEach(h=>{if(!LESSON_NOTES[g].some(c=>c.h===h))sb('chapter missing: '+h);});}
  S.gid='fretboard';}
 /*E4SW_END*/
@@ -1820,7 +1820,7 @@ GAMES.forEach(x=>x.levels.forEach((lv,i)=>{if(!lv.c)return;const c=lv.c,M=c.mete
    if(!two(ph,ph).ok){sp('sing17 the perfect take (one pitch at the join) fails '+q.key);break;}if(!two(ph,ph.map(m=>m-12)).ok&&!two(ph,ph.map(m=>m+12)).ok){sp('sing17 the played part an octave away fails '+q.key);break;}
    const ws=ph.slice();ws[2]+=1;if(two(ws,ph).ok){sp('sing17 a wrong sung note passes '+q.key);break;}const wp=ph.slice();wp[2]+=1;if(two(ph,wp).ok){sp('sing17 a wrong played note passes '+q.key);break;}}});
   /* the share flag is off everywhere else */
-  for(let t=0;t<20;t++){const q=GBY.sing.levels[13].g[0]();if(q.parts&&q.parts.share)sp('share set on Sing It 14');}}
+  for(let t=0;t<20;t++){const q=GBY.sing.levels[14].g[0]();if(q.parts&&q.parts.share)sp('share set on Sing It 14');}}
  /* 2.6 Drop-2 21 */
  {const L=GBY.drop2.levels[20];if(!L||L.n!=='Chord scales in minor')sp('Drop-2 21 name');const WQ={hm:'m(maj7) m7♭5 maj7♯5 m7 7 maj7 dim7',mm:'m(maj7) m7 maj7♯5 7 7 m7♭5 m7♭5'};
   for(const sid of ['hm','mm'])for(const k of ['C','A','D','G','E'])if(d2csChords(k,sid).map(c=>c.q).join(' ')!==WQ[sid])sp('d2cs chords '+sid+' '+k);

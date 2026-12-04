@@ -1226,9 +1226,10 @@ GAMES.forEach(x=>x.levels.forEach((lv,i)=>{if(!lv.c)return;const c=lv.c,M=c.mete
   for(const [g,hs] of [['sightsing',['Wider skips: inside IV and V7','Four bars','Tunes from the page','In time']],['sing',['In tune: cents, and Match the note']],['outer',['The bass is not always the root']]])hs.forEach(h=>{if(!LESSON_NOTES[g].some(c=>c.h===h))sb('chapter missing: '+h);});}
  S.gid='fretboard';}
 /*E4SW_END*/
+ var AN_OLD=['Major-key triads', 'Degrees & qualities', 'Diatonic sevenths & numerals', 'Function', 'Minor keys', 'Find the key', 'Harmonic minor & function', 'Secondary dominants', 'Extended dominants and related IIm7', 'Tritone sub & backdoor', 'Borrowed & passing chords', 'Diminished chords: three jobs', 'Where the dominant goes', 'Modulation: the pivot chord', 'Constant structure and Coltrane changes', 'Full analysis', 'Write the numerals', 'Analyse eight bars', 'The key of the moment'],anL=n=>GBY.analysis.levels.findIndex(l=>l.n===(typeof n==='string'?n:AN_OLD[n-1]))+1;   /* Harmony & Analysis levels found by their names (the harmony build put five levels in between) */
 /* ============ THE REVIEW OF THE THEORY GAMES: BUILD 1 (23 Nov 2026) ============
    right answers that were marked wrong, one chord-scale table, every spelling askable, functional numerals. No backticks and no template slots in this block: it lives inside the sweep's own template string. */
-{const tb=m=>{bad++;console.log('THEORY1',m);},plain=h=>String(h==null?'':h).replace(/<[^>]+>/g,' '),G0=(gid,L,i)=>GBY[gid].levels[L-1].g[i],many=(gen,n,f)=>{for(let i=0;i<n;i++){let q;try{q=gen();}catch(e){tb('a generator threw: '+e.message);return;}f(q,i);}};
+{const tb=m=>{bad++;console.log('THEORY1',m);},plain=h=>String(h==null?'':h).replace(/<[^>]+>/g,' '),G0=(gid,L,i)=>GBY[gid].levels[(gid==='analysis'?anL(L):L)-1].g[i],many=(gen,n,f)=>{for(let i=0;i<n;i++){let q;try{q=gen();}catch(e){tb('a generator threw: '+e.message);return;}f(q,i);}};
  const nt=it=>noteText(it)+' '+((it&&it.cap)||'');
  const symQ=s=>{const m=String(s).match(/^([A-G][♭♯𝄫𝄪]?)(.*)$/);return m?{r:P(m[1]),q:m[2].replace('Maj','maj')}:null;},subset=(a,b)=>a.every(x=>b.includes(x));
  /* ---- 1. Harmony & Analysis ---- */
@@ -1360,10 +1361,10 @@ GAMES.forEach(x=>x.levels.forEach((lv,i)=>{if(!lv.c)return;const c=lv.c,M=c.mete
    the wider material of Harmony & Analysis, two devices in one line, minor keys, eight bars read, the key of the moment; Chord-Scale Reflex: entered spellings, tensions, the scale of a chord whose function is found.
    No backticks and no template slots in this block: it lives inside the sweep's own template string. */
 {const tb=m=>{bad++;console.log('THEORY2',m);},plain=h=>String(h==null?'':h).replace(/<[^>]+>/g,'').replace(/\\s+/g,' ').trim(),many=(gen,n,f)=>{for(let i=0;i<n;i++){let q;try{q=gen();}catch(e){tb('a generator threw: '+e.message);return;}f(q,i);}};
- const LV=(gid,n)=>GBY[gid].levels[n-1],KEYMAJ=[0,2,4,5,7,9,11],QN={'Maj7':[0,4,7,11],'m7♭5':[0,3,6,10],'m7':[0,3,7,10],'dim7':[0,3,6,9],'7♭9':[0,4,7,10,1],'7':[0,4,7,10],'m6':[0,3,7,9],'m':[0,3,7],'':[0,4,7]};
+ const LV=(gid,n)=>GBY[gid].levels[(gid==='analysis'?anL(n):n)-1],KEYMAJ=[0,2,4,5,7,9,11],QN={'Maj7':[0,4,7,11],'m7♭5':[0,3,6,10],'m7':[0,3,7,10],'dim7':[0,3,6,9],'7♭9':[0,4,7,10,1],'7':[0,4,7,10],'m6':[0,3,7,9],'m(Maj7)':[0,3,7,11],'m':[0,3,7],'':[0,4,7]};
  /* a chord symbol as the student reads it, taken apart without the app's chord functions: root pitch class and the chord's notes */
- const symX=s=>{const m=String(s).trim().match(/^([A-G])([♭♯]?)(Maj7|m7♭5|m7|dim7|7♭9|7|m6|m|)$/);if(!m)return null;const r=({C:0,D:2,E:4,F:5,G:7,A:9,B:11}[m[1]]+(m[2]==='♭'?11:m[2]==='♯'?1:0))%12;return {r,q:m[3],pcs:QN[m[3]].map(x=>(r+x)%12)};};
- const NUMQ={'Maj7':'Maj7','m7♭5':'m7♭5','m7':'m7','°7':'dim7','7(♭9)':'7♭9','7':'7','m6':'m6','m':'m','':''},NUMD={I:0,II:2,III:4,IV:5,V:7,VI:9,VII:11};
+ const symX=s=>{const m=String(s).trim().match(/^([A-G])([♭♯]?)(m[(]Maj7[)]|Maj7|m7♭5|m7|dim7|7♭9|7|m6|m|)$/);if(!m)return null;const r=({C:0,D:2,E:4,F:5,G:7,A:9,B:11}[m[1]]+(m[2]==='♭'?11:m[2]==='♯'?1:0))%12;return {r,q:m[3],pcs:QN[m[3]].map(x=>(r+x)%12)};};
+ const NUMQ={'m(Maj7)':'m(Maj7)','Maj7':'Maj7','m7♭5':'m7♭5','m7':'m7','°7':'dim7','7(♭9)':'7♭9','7':'7','m6':'m6','m':'m','':''},NUMD={I:0,II:2,III:4,IV:5,V:7,VI:9,VII:11};
  const numX=t=>{const m=String(t).match(/^([♭♯]?)(VII|VI|IV|V|III|II|I)(.*)$/);return m&&NUMQ[m[3]]!==undefined?{d:(NUMD[m[2]]+(m[1]==='♭'?11:m[1]==='♯'?1:0))%12,q:NUMQ[m[3]]}:null;};
  const lineOf=q=>{const m=plain(q.prompt).match(/(?:major|minor)\\s*:\\s*(.+?)\\s*\\.\\s/);return m?m[1].split(' – ').map(x=>symX(x)):[];},tonic=k=>pc(P(k));
  const agree=(q,k,toks,what)=>{const L=lineOf(q),t=tonic(k);if(L.length!==toks.length||L.some(x=>!x)){tb(what+': the line in the prompt cannot be read: '+plain(q.prompt).slice(0,120));return;}toks.forEach((tk,i)=>{const n=numX(tk);if(!n||(t+n.d)%12!==L[i].r||n.q!==L[i].q)tb(what+': '+tk+' in '+k+' is not the chord shown ('+plain(q.prompt).slice(0,110)+')');});};
@@ -1386,7 +1387,7 @@ GAMES.forEach(x=>x.levels.forEach((lv,i)=>{if(!lv.c)return;const c=lv.c,M=c.mete
    else if(p.g==='dec'){if(T[a]!=='V7'||N[b].d===0||b!==a+1)tb('ANX '+p.id+': not a deceptive resolution');}
    const syms=nuSeq('C',T).map(c=>c.sym),w=p.why(syms);if(!w||/undefined/.test(w))tb('ANX why '+p.id);for(let i=a;i<=b;i++)if(!isDia(N[i])&&w.indexOf(syms[i])<0)tb('ANX '+p.id+': the explanation does not name '+syms[i]);}}
  /* written lines: the chords shown are the numerals asked, both forms pass, the row holds the answer and more */
- {const seen=new Set();for(const [L,gi] of [[8,3],[9,2],[10,3],[11,3]])many(LV('analysis',L).g[gi],260,q=>{if(q.ui!=='spell'||!/^anx-w-/.test(q.key)){tb('level '+L+': the new written generator is not where it should be ('+q.key+')');return;}seen.add(q.key);const p=ANX_BY[q.key.slice(6)],k=q.anx.k;agree(q,k,q.answer,'level '+L);
+ {const seen=new Set();for(const [L,gi] of [[8,3],[9,2],[10,3],[11,3],['More borrowed chords',2]])many(LV('analysis',L).g[gi],260,q=>{if(q.ui!=='spell'||!/^anx-w-/.test(q.key)){tb('level '+L+': the new written generator is not where it should be ('+q.key+')');return;}seen.add(q.key);const p=ANX_BY[q.key.slice(6)],k=q.anx.k;agree(q,k,q.answer,'level '+L);
     if(q.answer.join(' ')!==p.n)tb('written answer '+q.key);if(!check(q,q.answer.slice()))tb('the degree form fails '+q.key);if(q.answer.some(t=>!q.tokens.includes(t)))tb('the row lacks an answer token '+q.key);if(q.tokens.filter(t=>!q.answer.includes(t)&&!ROM_MAJ7.includes(t)&&!/\\/|subV7/.test(t)).length<3)tb('the row gives the answer away '+q.key);
     if(q.fn){const f=q.answer.map((t,i)=>q.fn[i]||t);if(!check(q,f))tb('the functional form fails '+q.key);if(f.some(t=>!q.tokens.includes(t)))tb('a functional token is not in the row '+q.key);q.fn.forEach((t,i)=>{if(!t)return;const n=numX(q.answer[i]),nx=numX(q.answer[i+1]||'I'),sub=/^subV7/.test(t),tg=t==='subV7'?'I':t.split('/')[1];if(BN_STEP[nx.d]!==tg||mod(n.d-nx.d,12)!==(sub?1:7))tb('functional form '+t+' for '+q.answer[i]+' before '+q.answer[i+1]);const w=f.slice();w[i]=t==='V7/II'?'V7/III':'V7/II';if(check(q,w))tb('a wrong functional form passes '+q.key);});}
     if(p.g==='sd'||p.g==='sub'){if(!q.fn||!q.fnRes.some(Boolean))tb('no functional form in '+q.key);if(!/also written/.test(q.explain))tb('also written: '+q.key);}
@@ -1485,11 +1486,11 @@ GAMES.forEach(x=>x.levels.forEach((lv,i)=>{if(!lv.c)return;const c=lv.c,M=c.mete
     const cells=[...String(q.visual).matchAll(/<span( class="mk")?><i>(\\d+)<\\/i><b>([^<]+)<\\/b>/g)];if(cells.length!==8||cells.filter(m=>m[1]).length!==1||+cells.find(m=>m[1])[2]!==i+1)tb('scales of eight bars: one bar is marked, the asked one');const X=symX(cells[i][3]);if(!X||mod(X.r-tonic(k),12)!==c[0])tb('scales of eight bars: the chord shown');});
   if(spans.size!==E8.length)tb('scales of eight bars: spans '+spans.size);if(seen8.size!==CS8.length)tb('scales of eight bars: items '+seen8.size+' of '+CS8.length);}
  /* ---- 3. levels, notes, goals, tokens ---- */
- {const A=GBY.analysis,Cs=GBY.chordscale;if(A.levels.length!==19||Cs.levels.length!==13)tb('level counts '+A.levels.length+' '+Cs.levels.length);
-  const old=['Major-key triads','Degrees & qualities','Diatonic sevenths & numerals','Function','Minor keys','Find the key','Harmonic minor & function','Secondary dominants','Extended dominants and related IIm7','Tritone sub & backdoor','Borrowed & passing chords','Diminished chords: three jobs','Where the dominant goes','Modulation: the pivot chord','Constant structure and Coltrane changes','Full analysis','Write the numerals'];old.forEach((n,i)=>{if(A.levels[i].n!==n)tb('Harmony & Analysis level '+(i+1)+' was renamed or moved');});
-  if(A.levels[17].n!=='Analyse eight bars'||A.levels[18].n!=='The key of the moment'||Cs.levels[10].n!=='Available tensions'||Cs.levels[11].n!=='The scales of a progression'||Cs.levels[12].n!=='The scales of eight bars')tb('new level names');
-  if(LEVEL_NOTES.analysis.length!==19||LEVEL_NOTES.chordscale.length!==13)tb('level notes');for(const [g,i] of [['analysis',17],['analysis',18],['chordscale',10],['chordscale',11],['chordscale',12]])if(!/[Ss]peed target/.test(JSON.stringify(LEVEL_NOTES[g][i])))tb('the level note of '+g+' '+(i+1)+' does not say its speed target');
-  const more=k=>GOALS[k].more.map(x=>x.slice(0,3).join());if(!more('B').includes('analysis,9,19'))tb('goal B appendix: analysis 9 to 19');if(!more('A').includes('chordscale,3,13'))tb('goal A appendix: chord-scale 3 to 13');
+ {const A=GBY.analysis,Cs=GBY.chordscale;if(A.levels.length!==24||Cs.levels.length!==13)tb('level counts '+A.levels.length+' '+Cs.levels.length);
+  const old=['Major-key triads','Degrees & qualities','Diatonic sevenths & numerals','Function','Minor keys','Find the key','Harmonic minor & function','Secondary dominants','Extended dominants and related IIm7','Tritone sub & backdoor','Borrowed & passing chords','Diminished chords: three jobs','Where the dominant goes','Modulation: the pivot chord','Constant structure and Coltrane changes','Full analysis','Write the numerals'];old.forEach((n,i)=>{if(anL(i+1)<1||A.levels[anL(i+1)-1].n!==n)tb('Harmony & Analysis level '+(i+1)+' was renamed or moved');});
+  if(anL(18)<1||anL(19)<1||Cs.levels[10].n!=='Available tensions'||Cs.levels[11].n!=='The scales of a progression'||Cs.levels[12].n!=='The scales of eight bars')tb('new level names');
+  if(LEVEL_NOTES.analysis.length!==24||LEVEL_NOTES.chordscale.length!==13)tb('level notes');for(const [g,i] of [['analysis',anL(18)-1],['analysis',anL(19)-1],['chordscale',10],['chordscale',11],['chordscale',12]])if(!/[Ss]peed target/.test(JSON.stringify(LEVEL_NOTES[g][i])))tb('the level note of '+g+' '+(i+1)+' does not say its speed target');
+  const more=k=>GOALS[k].more.map(x=>x.slice(0,3).join());if(!more('B').includes('analysis,9,24'))tb('goal B appendix: analysis 9 to 24');if(!more('A').includes('chordscale,3,13'))tb('goal A appendix: chord-scale 3 to 13');
   for(const k of GOAL_KEYS)GOALS[k].stages.forEach(st=>st.steps.forEach(s=>{if((s[0]==='analysis'&&s[2]>17)||(s[0]==='chordscale'&&s[2]>10))tb('a new level is required by goal '+k);}));
   const heads=g=>LESSON_NOTES[g].map(c=>c.h);for(const h of ['Analysing a tune: the method','The key of the moment','The blues as harmony','The line cliché and the pedal point'])if(!heads('analysis').includes(h))tb('chapter missing: '+h);if(!heads('chordscale').includes('From the chord to its function to its scale'))tb('chord-scale chapter missing');
   const txt=g=>(g==='analysis'?LESSON_NOTES[g]:LESSON_NOTES[g].slice(-3)).map(c=>c.h+' '+c.p.map(it=>noteText(it)+' '+((it&&it.cap)||'')+' '+(it&&it.tbl?JSON.stringify(it.tbl):'')).join(' ')).join(' ');for(const g of ['analysis','chordscale']){const t=txt(g);if(/—|undefined|NaN|\\bmaj7\\b/.test(t))tb('new notes of '+g+': a dash, a slot or a lower-case maj7');}
@@ -1508,7 +1509,7 @@ GAMES.forEach(x=>x.levels.forEach((lv,i)=>{if(!lv.c)return;const c=lv.c,M=c.mete
    Every answer is recomputed here from letters and half steps, without the app's chord and scale functions.
    No backticks and no template slots in this block: it lives inside the sweep's own template string. */
 {const tb=m=>{bad++;console.log('THEORY3',m);},plain=h=>String(h==null?'':h).replace(/<[^>]+>/g,'').replace(/\\s+/g,' ').trim(),many=(gen,n,f)=>{for(let i=0;i<n;i++){let q;try{q=gen();}catch(e){tb('a generator threw: '+e.message);return;}f(q,i);}};
- const LV=(gid,n)=>GBY[gid].levels[n-1],L7={C:0,D:1,E:2,F:3,G:4,A:5,B:6},N12=[0,2,4,5,7,9,11];
+ const LV=(gid,n)=>GBY[gid].levels[(gid==='analysis'?anL(n):n)-1],L7={C:0,D:1,E:2,F:3,G:4,A:5,B:6},N12=[0,2,4,5,7,9,11];
  /* a note name read without P(): letter index, accidental, pitch class */
  const nn=s=>{const t=String(s).trim();if(L7[t[0]]===undefined)return null;let a=0;for(const ch of t.slice(1)){if(ch==='♯')a++;else if(ch==='♭')a--;else if(ch==='𝄪')a+=2;else if(ch==='𝄫')a-=2;else return null;}return {l:L7[t[0]],a,p:((N12[L7[t[0]]]+a)%12+12)%12,s:t};};
  const up=(a,b,num,semi)=>!!a&&!!b&&((b.l-a.l)%7+7)%7===(num-1)%7&&((b.p-a.p)%12+12)%12===semi%12,dbl=a=>a.filter(x=>/[𝄪𝄫]/u.test(x)).length;
@@ -2309,7 +2310,7 @@ GAMES.forEach(x=>x.levels.forEach((lv,i)=>{if(!lv.c)return;const c=lv.c,M=c.mete
  if(used.size!==93)ab('lessons drawn on: '+used.size+' of 93');if(NF.err.length)ab('figure faults: '+NF.err.slice(0,4).join(' | '));
  NOTES_HTML.analysis=null;const B=notesBody('analysis');if((B.match(new RegExp('class="ytfrom"','g'))||[]).length<40||(B.match(new RegExp('class="ytpart"','g'))||[]).length!==12)ab('the page: From the lessons lists or part headings');
  if(new RegExp('watch[?]v=[^"]*&amp;t=|watch[?]v=[^"]*&t=').test(B))ab('a link with a time');
- if(GBY.analysis.levels.length!==19)ab('the game changed: '+GBY.analysis.levels.length+' levels');
+ if(GBY.analysis.levels.length!==24)ab('the game changed: '+GBY.analysis.levels.length+' levels');
  console.log('analysis book: chapters',N.length,'lessons',used.size);}
 /*ANBSW_END*/
 /*HRB_BEGIN*//* ============ HARMONY & ANALYSIS GROWN TO MATCH ITS BOOK (4 Dec 2026): more questions, five levels, Reharmonisation, upper structures ============ */
@@ -2383,6 +2384,101 @@ GAMES.forEach(x=>x.levels.forEach((lv,i)=>{if(!lv.c)return;const c=lv.c,M=c.mete
  /* the older generators of the seven levels keep their old keys (level 10's anxWriteQ(['sub']) asks the new substitute lines, as the brief wants) */
  {const NEW=['anx-wm2-','an-sec7-','an-d4-','an-lc-','an-dec-5','an-dec-0m'];[['Harmonic minor & function',6],['Extended dominants and related IIm7',4],['Diminished chords: three jobs',3],['Where the dominant goes',2],['Full analysis',7]].forEach(([n,m])=>{
    gensOf('analysis',n).slice(0,m).forEach((g,gi)=>{for(let i=0;i<40;i++){const q=g();if(NEW.some(x=>q.key.indexOf(x)===0))ab('A old generator '+n+' '+gi+' gives '+q.key);}});});}
+
+ /* ---------- PHASE B ---------- */
+ S.gid='analysis';
+ /* B0: the ladder by name, REORDERS35 against the old ladder, the goals */
+ {const NEWL=['Major-key triads','Degrees & qualities','Diatonic sevenths & numerals','Function','Minor keys','Find the key','Harmonic minor & function','Secondary dominants','Extended dominants and related IIm7','Tritone sub & backdoor','Borrowed & passing chords','More borrowed chords','Diminished chords: three jobs','The turnaround and its variations','Where the dominant goes','Modulation: the pivot chord','Constant structure and Coltrane changes','Full analysis','Write the numerals','Blocks and functions','Analyse eight bars','The blues as harmony','The key of the moment','Analyse a whole tune'];
+  const A=GBY.analysis.levels;if(A.length!==24)ab('B0 Harmony & Analysis has '+A.length+' levels');NEWL.forEach((n,i)=>{if(!A[i]||A[i].n!==n)ab('B0 level '+(i+1)+' is not '+n);});
+  if(LEVEL_NOTES.analysis.length!==24)ab('B0 level notes '+LEVEL_NOTES.analysis.length);
+  const OLD=NEWL.filter((n,i)=>!REORDERS35.analysis.nw.includes(i+1)),R35=REORDERS35.analysis;if(OLD.length!==19||R35.n!==19)ab('B0 the old ladder');
+  OLD.forEach((n,i)=>{const to=R35.m[i+1]||i+1;if(NEWL[to-1]!==n)ab('B0 REORDERS35 sends old '+(i+1)+' '+n+' to '+to);});
+  R35.nw.forEach(L=>{const notes=LEVEL_NOTES.analysis[L-1];if(!notes||!notes.k||!notes.w||!notes.s||!notes.t)ab('B0 level '+L+' needs a full note');});
+  const more=k=>GOALS[k].more.filter(x=>x[0]==='analysis').map(x=>x[1]+'-'+x[2]).join(' ');
+  if(more('A')!=='8-14 22-22')ab('B0 goal A appendix '+more('A'));if(more('B')!=='9-24')ab('B0 goal B appendix '+more('B'));if(more('D')!=='11-14 22-22')ab('B0 goal D appendix '+more('D'));
+  GOAL_KEYS.forEach(k=>GOALS[k].stages.forEach(st=>st.steps.forEach(([g,a,b])=>{if(g==='analysis'&&R35.nw.some(L=>L>=a&&L<=b))ab('B0 a new level is required by goal '+k);})));}
+ /* B0: the migration (flag r61) on made-up players: [old frontier, old skip, old open above, last] -> [frontier, skip, open above, last] */
+ {const keep=JSON.stringify(STORE.games.analysis||null),mp=L=>REORDERS35.analysis.m[L]||L;
+  const run=(lvl,skip,unl,last)=>{delete STORE.games.analysis;const g=G('analysis');delete g.mig.r61;g.lvl=lvl;g.skip=skip.slice();g.unl=unl.slice();g.last=last;g.hist={};g.lc={};for(let L=1;L<=lvl;L++){g.hist[L]=skip.includes(L)?[1,0]:[1,1,1,L];g.lc[L]={s:10+L,g:0};}g.opts={bpmL:{12:70,3:66}};g.items={a:{lv:12,n:3},b:{lv:19,n:1}};g.pl=[{lv:16,ok:1},{lv:18,ok:1}];g.rl=[{L:13}];g.sessions=[{L:14}];return G('analysis');};
+  [[6,[],[],6,6,[],[],6],[11,[],[],11,11,[],[],11],[12,[],[],12,13,[12],[],12],[13,[9],[14],13,15,[9,12,14],[16],12],[16,[],[],16,18,[12,14],[],12],[18,[],[19],18,21,[12,14,20],[23],12],[19,[],[],19,23,[12,14,20,22],[],12],[1,[],[],1,1,[],[],1]].forEach(([lvl,skip,unl,last,F,sk,un,la])=>{
+    const g=run(lvl,skip,unl,last),w='B0 migration from old '+lvl+': ';if(g.lvl!==F||(g.skip||[]).join()!==sk.join()||(g.unl||[]).join()!==un.join()||g.last!==la)ab(w+'frontier '+g.lvl+' skip '+(g.skip||[]).join()+' open '+(g.unl||[]).join()+' last '+g.last+' (want '+[F,'/',sk,'/',un,'/',la].join(' ')+')');
+    for(let L=1;L<=lvl;L++){if(!g.hist[mp(L)]||g.hist[mp(L)].join()!==(skip.includes(L)?[1,0]:[1,1,1,L]).join())ab(w+'the record of old '+L+' is not on '+mp(L));if(!g.lc[mp(L)]||g.lc[mp(L)].s!==10+L)ab(w+'the count of old '+L);}
+    if(Object.keys(g.hist).length!==lvl)ab(w+'records lost or doubled');if(g.opts.bpmL[13]!==70||g.opts.bpmL[3]!==66||g.opts.bpmL[12]!==undefined)ab(w+'tempos');if(g.items.a.lv!==13||g.items.b.lv!==23||g.pl[0].lv!==18||g.pl[1].lv!==21||g.rl[0].L!==15||g.sessions[0].L!==16)ab(w+'items, log, points or rounds');
+    REORDERS35.analysis.nw.forEach(L=>{if(L<g.lvl&&(!(g.skip||[]).includes(L)||g.hist[L]))ab(w+'new level '+L+' under the frontier is not open and unpassed');if(L>g.lvl&&(g.unl||[]).includes(L))ab(w+'new level '+L+' above the frontier is open');});
+    if(!g.mig.r61)ab(w+'flag');const a=JSON.stringify(g);G('analysis');if(JSON.stringify(STORE.games.analysis)!==a)ab(w+'a second load changes it');});
+  if(keep==='null')delete STORE.games.analysis;else STORE.games.analysis=JSON.parse(keep);G('analysis');}
+ /* B1: the sources of the borrowed chords, computed with CSN (the brief's reference cases) */
+ {const want={'♭IIMaj7':'Phrygian','♭VIIMaj7':'Dorian/Mixolydian','IVm7':'Aeolian/Phrygian/harmonic minor','♭VII7':'Aeolian','IIm7♭5':'Aeolian/harmonic minor','IVm6':'Aeolian/harmonic minor','IVm(Maj7)':''};
+  Object.keys(want).forEach(t=>{if(bor2Src(t).join('/')!==want[t])ab('B1 the source of '+t+': '+bor2Src(t).join('/'));});
+  if(bor2Src('IVm6').includes('melodic minor'))ab('B1 IVm6 is not in melodic minor');if(BOR2_SRC.includes('IVm(Maj7)'))ab('B1 IVm(Maj7) is asked by its scale');
+  BOR2.forEach(t=>{const n=nuP(t);if(!n||TOK_ORDER.indexOf(t)<0)ab('B1 token '+t);});
+  const K=draw(anBor2NumQ(),300,'B1 numeral',q=>{const k=q.hrb.k,c=nuSeq(k,[q.answer])[0],m=q.prompt.split('<b>')[2].split('</b>')[0];if(m!==c.sym)ab('B1 the chord shown is not its numeral '+q.key+' '+m);if(dbl(c.sym)||dbl(spell(chord(c.r,c.q))))ab('B1 double accidental '+c.sym);if(q.choices.join()!==BOR2.join())ab('B1 the row');noKeyName(q.key,'B1');});
+  if(K.size!==10)ab('B1 numeral items '+K.size);
+  const K2=draw(anBor2SrcQ(),300,'B1 source',q=>{const k=q.hrb.k,ns=bor2Pcs(q.hrb.tok).map(x=>mod(x+pc(P(k)),12)),holds=c=>{const s=BOR2_SC.find(x=>bor2L(x)===c);return ns.every(p=>CSN[s].s.includes(mod(p-pc(P(k)),12)));};
+    if(q.choices.length!==4||q.choices.filter(holds).length!==1||!holds(q.answer))ab('B1 exactly one scale holds the chord '+q.key+' '+q.choices.join('/'));});
+  if(K2.size!==BOR2_SRC.length)ab('B1 source items '+K2.size);
+  const mi2=ANX.filter(p=>p.g==='mi2');if(mi2.length!==7||mi2.some(p=>!p.nw||ANX4.indexOf(p)<0||ANX_BY[p.id]!==p))ab('B1 the mi2 lines');
+  mi2.forEach(p=>{const t=anxTok(p),pm=t.some(x=>['IVm7','IVm6','♭VIMaj7','♭IIIMaj7'].includes(x));if(pm&&!(p.not||[]).includes('borrowed from the parallel minor'))ab('B1 '+p.id+' holds a chord of the parallel minor: its not list');
+    AN_KEYS.forEach(k=>{const c=nuSeq(k,t);c.forEach((x,i)=>{const n=nuP(t[i]);if(mod(pc(x.r)-pc(P(k)),12)!==n.d||x.q!==n.q)ab('B1 '+p.id+' chord '+i+' in '+k);});});});
+  const K3=draw(anxWriteQ(['mi2']),300,'B1 lines');if(K3.size!==7)ab('B1 line items '+K3.size);
+  if(csProgLineQ&&ANX4.filter(p=>!p.nw).some(p=>p.g==='mi2'))ab('B1 Chord–Scale Reflex 12 would draw a new line');}
+ /* B2: the turnaround */
+ {const SHOWN={core:'IMaj7 VIm7 IIm7 V7',domVI:'IMaj7 V7/II IIm7 V7',dim:'IMaj7 ♯I°7 IIm7 V7',from3:'IIIm7 V7/II IIm7 V7',alldom:'V7/VI V7/II V7/V V7',minIIV:'V7/VI V7/II IIm7♭5 V7',subs:'III7 subV7/II II7 subV7',lady:'IMaj7 ♭III7 ♭VIMaj7 subV7',subIIV:'IMaj7 Vm7 ♭VIm7 subV7',chrom:'IIIm7 ♭IIIm7 IIm7 V7'};
+  if(TURN.length!==10)ab('B2 ten versions');TURN.forEach(x=>{if(turnShown(x.n.split(' ')).join(' ')!==SHOWN[x.id])ab('B2 shown '+x.id+': '+turnShown(x.n.split(' ')).join(' '));});
+  AN_KEYS.forEach(k=>{const t=pc(P(k)),rt=id=>nuSeq(k,TURN_BY[id].n.split(' ')).map(c=>pc(c.r));
+    const s=rt('subs');for(let i=0;i<4;i++)if(mod(s[i]-(i<3?s[i+1]:t),12)!==1)ab('B2 subs: the bass falls by half steps into the tonic in '+k);
+    const a=rt('alldom');for(let i=0;i<3;i++)if(mod(a[i]-a[i+1],12)!==7)ab('B2 alldom: roots fall by fifths in '+k);
+    const d=nuSeq(k,TURN_BY.dim.n.split(' '))[1],v=chord(anChordOf(k,9,'7').r,'7♭9').map(pc);if(SET(chord(d.r,'dim7').map(pc))!==SET(v.slice(1)))ab('B2 dim: the °7 is V7/II without its root in '+k);});
+  const K1=draw(turnNameQ(),300,'B2 name',q=>{if(q.choices.join('|')!==TURN_DEV.join('|'))ab('B2 the row');noKeyName(q.key,'B2');});if(K1.size!==10)ab('B2 name items');
+  const K2=draw(turnWriteQ(),300,'B2 write',q=>{const x=TURN_BY[q.ant.id],sh=turnShown(x.n.split(' '));if(!check(q,sh))ab('B2 the shown form fails '+q.key);if(!check(q,x.n.split(' ')))ab('B2 the degree form fails '+q.key);});if(K2.size!==10)ab('B2 write items');
+  draw(turnFindQ(),300,'B2 find',q=>{const k=q.ant.k,lines=TURN.map(t=>hrSyms(nuSeq(k,t.n.split(' '))).join(' – '));if(q.choices.some(c=>lines.indexOf(c)<0))ab('B2 a choice that is no turnaround '+q.key);if(lines[TURN.indexOf(TURN_BY[q.ant.id])]!==q.answer)ab('B2 the answer is not the named version');});
+  const K4=draw(turnMinQ(),200,'B2 minor');if(K4.size!==2)ab('B2 minor items');}
+ /* B3: blocks and the reduction */
+ {const seen={};BLK.forEach(b=>{seen[b.id]=(seen[b.id]||[]).concat(b.sp.id+' '+b.sp.first);const R=blkRuns(b.sp),i=R.findIndex(r=>r.to===b.from),a=R[i],v=R[i+1],c=R[i+2];
+    if(!a||!c||c.from!==b.to)ab('B3 block bars '+b.id);else if(b.id==='blues'){if(a.c.join()!=='0,7'||v.c.join()!=='5,7'||c.c.join()!=='0,7')ab('B3 blues block');}
+    else{if(v.c[1]!=='7'||mod(v.c[0]-a.c[0],12)!==5||mod(c.c[0]-v.c[0],12)!==5)ab('B3 a II–V–I '+b.id);if(b.id==='iiVI'&&(a.c[1]!=='m7'||c.c[1]!=='maj7'))ab('B3 major');if(b.id==='iiVIm'&&(a.c[1]!=='m7♭5'||!/^m/.test(c.c[1])))ab('B3 minor');}});
+  if(Object.keys(seen).sort().join()!=='blues,iiVI,iiVIm')ab('B3 the blocks the spans hold: '+Object.keys(seen).join());
+  const syn=(bars,minor)=>rdFn({bars:bars.map(c=>[c]),minor:!!minor,blues:false}).join(' ');
+  if(syn([[0,'maj7'],[2,'m7'],[4,'m7'],[5,'maj7'],[7,'7'],[9,'m7'],[11,'m7♭5']])!=='T SD T SD D T D')ab('B3 the chords of the major key reduce to '+syn([[0,'maj7'],[2,'m7'],[4,'m7'],[5,'maj7'],[7,'7'],[9,'m7'],[11,'m7♭5']]));
+  if(syn([[0,'m7'],[3,'maj7'],[5,'m7'],[7,'7'],[8,'maj7']],1)!=='T T SD D SD')ab('B3 the chords of the minor key');
+  if(syn([[4,'m7'],[9,'7'],[2,'m7'],[7,'7'],[0,'maj7']])!=='→ → SD D T')ab('B3 a related II before a secondary dominant leads: '+syn([[4,'m7'],[9,'7'],[2,'m7'],[7,'7'],[0,'maj7']]));
+  const ref={'fly-me-to-the-moon 1':'T SD D T SD → → T','jazz-blues 1':'T SD T T SD SD T →','rhythm-changes-bridge 1':'→ → → → → → D D','autumn-leaves 1':'SD SD T SD SD D T T'};
+  E8.forEach(sp=>{const r=rdFn(sp).join(' '),id=sp.id+' '+sp.first;if(ref[id]&&ref[id]!==r)ab('B3 the reduction of '+id+': '+r);
+    const fl=sp.bars.flat();rdFn(sp).forEach((x,i)=>{const c=fl[i],kd=e8Kind(c[0],c[1],sp.minor,sp.blues);if(kd==='sec'&&x!=='→')ab('B3 a secondary dominant that does not lead '+id);if(kd==='dia'&&x==='→'&&!(fl.slice(i+1).find(y=>y.join()!==c.join())&&e8Kind(...fl.slice(i+1).find(y=>y.join()!==c.join()),sp.minor,sp.blues)==='sec'))ab('B3 a chord of the key that only leads '+id);});});
+  const K1=draw(blkNameQ(),300,'B3 block',q=>{if(q.choices.join('|')!==BLK_ROW.join('|'))ab('B3 row');});if(K1.size!==BLK.length)ab('B3 block items '+K1.size);
+  const K2=draw(blkReduceQ(),300,'B3 reduce');if(K2.size!==E8.length)ab('B3 reduce items '+K2.size);}
+ /* B4: the blues */
+ {const num=F=>F.bars.map(b=>b.map(c=>blTok(F,c)).join(' ')).join(' | ');
+  if(num(BLF_BY.basic)!=='I7 | I7 | I7 | I7 | IV7 | IV7 | I7 | I7 | V7 | IV7 | I7 | V7')ab('B4 basic');if(num(BLF_BY.quick)!=='I7 | IV7 | I7 | I7 | IV7 | IV7 | I7 | I7 | V7 | IV7 | I7 | V7')ab('B4 quick change');
+  if(num(BLF_BY.jazz)!=='I7 | IV7 | I7 | I7 | IV7 | IV7 | I7 | VI7 | IIm7 | V7 | I7 | V7')ab('B4 jazz');if(num(BLF_BY.minor)!=='Im7 | Im7 | Im7 | Im7 | IVm7 | IVm7 | Im7 | Im7 | ♭VI7 | V7 | Im7 | V7')ab('B4 minor');
+  if(JSON.stringify(blForm('Minor blues in C'))!==JSON.stringify(BLF_BY.minor.bars))ab('B4 the minor blues of FORMS is the same form');
+  const ch=(F,b,j)=>F.bars[b-1][j===undefined?0:j],last=(F,b)=>F.bars[b-1].at(-1),rt=c=>c[0],tri=c=>SET([c[0]+4,c[0]+10]),B=BLF_BY.basic;
+  const PROOF={qc:(F,a)=>rt(ch(F,a))===5&&rt(ch(B,a))===0,j8:(F,a)=>last(F,a)[1]==='7'&&mod(rt(last(F,a))-rt(ch(F,a+1)),12)===7&&ch(F,a+1)[1]==='m7'&&rt(ch(B,a))===0,
+   j910:(F,a)=>ch(F,a).join()==='2,m7'&&ch(F,a+1).join()==='7,7'&&ch(B,a).join()==='7,7'&&ch(B,a+1).join()==='5,7',
+   b4:(F,a)=>ch(F,a,0)[1]==='m7'&&ch(F,a,1)[1]==='7'&&mod(ch(F,a,1)[0]-ch(F,a,0)[0],12)===5&&mod(ch(F,a,1)[0]-rt(ch(F,a+1)),12)===7&&ch(F,a+1).join()==='5,7',
+   b6:(F,a)=>ch(F,a)[1]==='dim7'&&mod(rt(ch(F,a))-rt(ch(F,a-1)),12)===1&&mod(rt(ch(F,a)),3)===0&&ch(F,a+1).join()==='0,7',
+   b8:(F,a)=>ch(F,a,0)[1]==='m7'&&mod(ch(F,a,1)[0]-ch(F,a,0)[0],12)===5&&mod(ch(F,a,1)[0]-rt(ch(F,a+1)),12)===7&&ch(F,a+1)[1]==='m7',
+   b1112:(F,a)=>[ch(F,a,0),ch(F,a,1),ch(F,a+1,0),ch(F,a+1,1)].map(c=>c[0]).join()==='0,9,2,7'&&a+1===12,
+   m910:(F,a)=>ch(F,a).join()==='8,7'&&ch(F,a+1).join()==='7,7'&&tri(ch(F,a))===tri([2,'7']),
+   r24:(F,a)=>[a,a+1,a+2].every(b=>F.bars[b-1].length===2&&/^m7/.test(ch(F,b,0)[1])&&ch(F,b,1)[1]==='7'&&mod(ch(F,b,1)[0]-ch(F,b,0)[0],12)===5)&&mod(ch(F,a,0)[0]-ch(F,a+1,0)[0],12)===2&&mod(ch(F,a+1,0)[0]-ch(F,a+2,0)[0],12)===2&&mod(ch(F,a+2,1)[0]-rt(ch(F,a+3)),12)===7&&ch(F,a+3).join()==='5,7',
+   r6:(F,a)=>ch(F,a,0).join()==='5,m7'&&ch(F,a,1).join()==='10,7',
+   r78:(F,a)=>[a,a+1].every(b=>ch(F,b,0)[1]==='m7'&&mod(ch(F,b,1)[0]-ch(F,b,0)[0],12)===5)&&mod(ch(F,a,0)[0]-ch(F,a+1,0)[0],12)===1&&mod(ch(F,a+1,0)[0]-ch(F,a+2)[0],12)===1&&ch(F,a+2).join()==='2,m7'};
+  const SPAN={qc:1,j8:1,j910:2,b4:1,b6:1,b8:1,b1112:2,m910:2,r24:3,r6:1,r78:2};
+  BLUES_JOB.forEach(([f,a,b,j])=>{if(!PROOF[j]||!PROOF[j](BLF_BY[f],a)||b-a+1!==SPAN[j])ab('B4 the job '+j+' of '+f+' bars '+a+'-'+b+' is not what the chords say');});
+  
+  if(Object.keys(BLJ).some(j=>!BLUES_JOB.some(r=>r[3]===j)))ab('B4 a job no row asks');
+  const K1=draw(bluesFormQ(),200,'B4 form');if(K1.size!==6)ab('B4 form items');const K2=draw(bluesJobQ(),300,'B4 job');if(K2.size!==BLUES_JOB.length)ab('B4 job items '+K2.size);
+  const K3=draw(bluesWriteQ(),400,'B4 write',q=>{const F=BLF_BY[q.hrl.F],ans=F.bars.slice(4*q.hrl.line-4,4*q.hrl.line).flat().map(c=>blTok(F,c));if(q.answer.join(' ')!==ans.join(' '))ab('B4 written answer '+q.key);
+    q.answer.forEach((t,i)=>{if(t==='I7'&&q.answer[i+1]==='IV7'&&spShow(q,i)!=='I7')ab('B4 a blues I7 before IV7 is shown '+spShow(q,i));});});if(K3.size!==18)ab('B4 write items '+K3.size);}
+ /* B5: the whole tunes */
+ {const F={'blue-bossa':'AB','take-the-a-train':'AABA','satin-doll':'AABA','rhythm-changes':'AABA','autumn-leaves':'AABC','all-the-things-you-are':'ABCD'};
+  WT.forEach(w=>{if(F[w.id]!==w.form)ab('B5 the form of '+w.id+': '+w.form);if(w.secs.reduce((a,s)=>a+s.to-s.from+1,0)!==w.bars.length)ab('B5 sections of '+w.id);});
+  if(WT.find(w=>w.id==='all-the-things-you-are').secs.map(s=>s.to-s.from+1).join()!=='8,8,8,12')ab('B5 All The Things You Are is 8 8 8 12');
+  WT_ENDS.forEach(([w,i,E])=>{const s=w.secs[i],L=s.bars.at(-1).at(-1),l=symParse(L),nx=symParse((w.secs[i+1]||w.secs[0]).bars[0][0]);
+    if(E.ans===0&&mod(pc(l.r)-w.t,12)!==0)ab('B5 closed off the tonic');if((E.ans===1||E.ans===2)&&l.q!=='7')ab('B5 open without a dominant');if(E.ans===1&&mod(pc(l.r)+5-w.t,12)!==0)ab('B5 open: not V7 of the key');if(E.ans===2&&mod(pc(l.r)+5-pc(nx.r),12)!==0)ab('B5 points: not the dominant of the next chord');
+    if(E.ans===3){const fl=s.bars.flat();let b=fl.length-1;while(b>0&&fl[b-1]===L)b--;const v=b>0?symParse(fl[b-1]):null;if(l.q!=='maj7'||mod(pc(l.r)-w.t,12)===0||!v||v.q!=='7'||mod(pc(v.r)+5-pc(l.r),12)!==0)ab('B5 moved: a Maj7 off the tonic reached by its own dominant '+w.id+' '+i);}});
+  const K1=draw(tuneFormQ(),100,'B5 form');if(K1.size!==5)ab('B5 form items');draw(tuneStartQ(),200,'B5 start');draw(tuneEndQ(),200,'B5 end');
+  draw(tuneSecQ(),300,'B5 section',q=>{const w=WT.find(x=>x.id===q.hrw.id),s=w.secs[q.hrw.i];if(!s.toks.flat().every(x=>x&&TOK_ORDER.includes(x)))ab('B5 a section with a slash chord or an odd numeral is asked '+q.key);if(q.need!==s.bars.flat().length)ab('B5 one token a chord');});}
 }
 /*HRB_END*/
 console.log('checked',cnt,'play-converted',conv,'bad',bad,'games',GAMES.length);

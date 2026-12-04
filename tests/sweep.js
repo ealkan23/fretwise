@@ -1486,11 +1486,11 @@ GAMES.forEach(x=>x.levels.forEach((lv,i)=>{if(!lv.c)return;const c=lv.c,M=c.mete
     const cells=[...String(q.visual).matchAll(/<span( class="mk")?><i>(\\d+)<\\/i><b>([^<]+)<\\/b>/g)];if(cells.length!==8||cells.filter(m=>m[1]).length!==1||+cells.find(m=>m[1])[2]!==i+1)tb('scales of eight bars: one bar is marked, the asked one');const X=symX(cells[i][3]);if(!X||mod(X.r-tonic(k),12)!==c[0])tb('scales of eight bars: the chord shown');});
   if(spans.size!==E8.length)tb('scales of eight bars: spans '+spans.size);if(seen8.size!==CS8.length)tb('scales of eight bars: items '+seen8.size+' of '+CS8.length);}
  /* ---- 3. levels, notes, goals, tokens ---- */
- {const A=GBY.analysis,Cs=GBY.chordscale;if(A.levels.length!==24||Cs.levels.length!==13)tb('level counts '+A.levels.length+' '+Cs.levels.length);
+ {const A=GBY.analysis,Cs=GBY.chordscale;if(A.levels.length!==24||Cs.levels.length!==14)tb('level counts '+A.levels.length+' '+Cs.levels.length);
   const old=['Major-key triads','Degrees & qualities','Diatonic sevenths & numerals','Function','Minor keys','Find the key','Harmonic minor & function','Secondary dominants','Extended dominants and related IIm7','Tritone sub & backdoor','Borrowed & passing chords','Diminished chords: three jobs','Where the dominant goes','Modulation: the pivot chord','Constant structure and Coltrane changes','Full analysis','Write the numerals'];old.forEach((n,i)=>{if(anL(i+1)<1||A.levels[anL(i+1)-1].n!==n)tb('Harmony & Analysis level '+(i+1)+' was renamed or moved');});
   if(anL(18)<1||anL(19)<1||Cs.levels[10].n!=='Available tensions'||Cs.levels[11].n!=='The scales of a progression'||Cs.levels[12].n!=='The scales of eight bars')tb('new level names');
-  if(LEVEL_NOTES.analysis.length!==24||LEVEL_NOTES.chordscale.length!==13)tb('level notes');for(const [g,i] of [['analysis',anL(18)-1],['analysis',anL(19)-1],['chordscale',10],['chordscale',11],['chordscale',12]])if(!/[Ss]peed target/.test(JSON.stringify(LEVEL_NOTES[g][i])))tb('the level note of '+g+' '+(i+1)+' does not say its speed target');
-  const more=k=>GOALS[k].more.map(x=>x.slice(0,3).join());if(!more('B').includes('analysis,9,24'))tb('goal B appendix: analysis 9 to 24');if(!more('A').includes('chordscale,3,13'))tb('goal A appendix: chord-scale 3 to 13');
+  if(LEVEL_NOTES.analysis.length!==24||LEVEL_NOTES.chordscale.length!==14)tb('level notes');for(const [g,i] of [['analysis',anL(18)-1],['analysis',anL(19)-1],['chordscale',10],['chordscale',11],['chordscale',12]])if(!/[Ss]peed target/.test(JSON.stringify(LEVEL_NOTES[g][i])))tb('the level note of '+g+' '+(i+1)+' does not say its speed target');
+  const more=k=>GOALS[k].more.map(x=>x.slice(0,3).join());if(!more('B').includes('analysis,9,24'))tb('goal B appendix: analysis 9 to 24');if(!more('A').includes('chordscale,3,14'))tb('goal A appendix: chord-scale 3 to 14');
   for(const k of GOAL_KEYS)GOALS[k].stages.forEach(st=>st.steps.forEach(s=>{if((s[0]==='analysis'&&s[2]>17)||(s[0]==='chordscale'&&s[2]>10))tb('a new level is required by goal '+k);}));
   const heads=g=>LESSON_NOTES[g].map(c=>c.h);for(const h of ['Analysing a tune: the method','The key of the moment','The blues as harmony','The line cliché and the pedal point'])if(!heads('analysis').includes(h))tb('chapter missing: '+h);if(!heads('chordscale').includes('From the chord to its function to its scale'))tb('chord-scale chapter missing');
   const txt=g=>(g==='analysis'?LESSON_NOTES[g]:LESSON_NOTES[g].slice(-3)).map(c=>c.h+' '+c.p.map(it=>noteText(it)+' '+((it&&it.cap)||'')+' '+(it&&it.tbl?JSON.stringify(it.tbl):'')).join(' ')).join(' ');for(const g of ['analysis','chordscale']){const t=txt(g);if(/—|undefined|NaN|\\bmaj7\\b/.test(t))tb('new notes of '+g+': a dash, a slot or a lower-case maj7');}
@@ -1769,8 +1769,8 @@ GAMES.forEach(x=>x.levels.forEach((lv,i)=>{if(!lv.c)return;const c=lv.c,M=c.mete
    if(!line(q,T).ok){sp('arp17: perfect take fails '+q.key);break;}const w=T.slice(),j=Math.floor(T.length/2);w[j]=T[j]+1;if(T.includes(w[j]))w[j]=T[j]-1;if(line(q,w).ok){sp('arp17: a wrong note passes '+q.key);break;}}
    if(seen.size<(gi===3?5:2))sp('arp17 generator '+gi+' asks '+[...seen].join(','));});}
  /* 1.5 Arpeggio Runner 18: the degrees claimed; the lower chord's own arpeggio fails */
- {const L=GBY.arp.levels[17];if(!L||L.n!=='One arpeggio over another chord')sp('Arpeggio Runner 18 name');const WANTD={m7of3:'3 5 7 9',maj7ofb3:'♭3 5 ♭7 9',hdof3:'3 5 ♭7 9',dimof3:'3 5 ♭7 ♭9',m7of5:'5 ♭7 9 11',maj7of5:'5 7 9 ♯11',m7of5m:'5 ♭7 9 11'};
-  for(const row of ARPOV)for(const k of CON_MAJ){const x=arpOvMake(row,k);if(!x){sp('arpov: no line for '+row.id+' '+k);continue;}if(x.labs.slice(0,4).join(' ')!==WANTD[row.id])sp('arpov '+row.id+' '+k+': '+x.labs.slice(0,4).join(' '));if(Math.min(...x.mids)<48)sp('arpov under C3 '+row.id+k);}
+ {const L=GBY.arp.levels[17];if(!L||L.n!=='One arpeggio over another chord')sp('Arpeggio Runner 18 name');const WANTD={m7of3:'3 5 7 9',maj7ofb3:'♭3 5 ♭7 9',hdof3:'3 5 ♭7 9',dimof3:'3 5 ♭7 ♭9',m7of5:'5 ♭7 9 11',maj7of5:'5 7 9 ♯11',m7of5m:'5 ♭7 9 11',hdof5:'5 ♭7 ♭9 11',hdofb7:'♭7 ♭9 3 ♭13',m6ofb9:'♭9 3 ♭13 ♭7'};
+  for(const row of ARPOV)for(const k of CON_MAJ){const x=arpOvMake(row,k);if(!x){if(okDbl(chord(tr(P(k),...row.from),row.q)))sp('arpov: no line for '+row.id+' '+k);continue;}if(x.labs.slice(0,4).join(' ')!==WANTD[row.id])sp('arpov '+row.id+' '+k+': '+x.labs.slice(0,4).join(' '));if(Math.min(...x.mids)<48)sp('arpov under C3 '+row.id+k);}
   L.g.forEach(gen=>{for(let t=0;t<30;t++){const q=gen();if(!/^arpov-/.test(q.key)){sp('arpov fell back '+q.key);break;}const T=q.target;if(!line(q,T).ok){sp('arpov perfect fails '+q.key);break;}
    const k=q.key.split('-')[2],row=ARPOV.find(r=>r.id===q.key.split('-')[1]),lr=P(k),sem=CH[row.over].map(z=>IV[z][1]),base=T[0]-mod(T[0]-pc(lr),12),own=sem.map(z=>base+z).concat([base+12]),ownL=own.concat(own.slice(0,-1).reverse());if(line(q,ownL).ok){sp('arpov: the lower chord played instead passes '+q.key);break;}
    const w=T.slice();w[3]+=1;if(line(q,w).ok){sp('arpov: a wrong note passes '+q.key);break;}}});}
@@ -2200,7 +2200,7 @@ GAMES.forEach(x=>x.levels.forEach((lv,i)=>{if(!lv.c)return;const c=lv.c,M=c.mete
        if(up.map(m=>mod(m,12)).join()!==[ct[1],ct[2],ct[3],mod(p.r+2,12)].join()||up.some((m,j)=>j&&m<=up[j-1])||up[3]-up[0]>11)sc(w+'chord '+i+': the arpeggio from the 3rd is not 3 5 7 9');});
      if(q.grid[1]!==(a.only3?1:.5)||q.freeStart||q.key!==(a.only3?'ar3q-':'ar3-')+a.k||q.explain.indexOf('9th')<0)sc(w+'rhythm, count-in, key or explanation');if(micGrade(q,take(q,(m,i)=>i===5?wr(q,5):m)).ok)sc(w+'a wrong note passes');}
     if(gi<2?[...keys].join()!=='C':keys.size<9)sc('arp 20 generator '+(gi+1)+' keys '+[...keys].join(' '));});
-   const row=ARPOV.find(r=>r.id==='m7of5m'),x=row&&arpOvMake(row,'D');if(!x||x.ns.map(nm).join(' ')!=='A C E G'||x.labs.slice(0,4).join(' ')!=='5 ♭7 9 11')sc('Am7 over Dm7: '+(x?x.ns.map(nm).join(' ')+' / '+x.labs.slice(0,4).join(' '):'no line'));if(ARPOV.length!==7||ARPOV.slice(0,6).map(r=>r.id).join()!=='m7of3,maj7ofb3,hdof3,dimof3,m7of5,maj7of5')sc('the older rows of ARPOV changed');}
+   const row=ARPOV.find(r=>r.id==='m7of5m'),x=row&&arpOvMake(row,'D');if(!x||x.ns.map(nm).join(' ')!=='A C E G'||x.labs.slice(0,4).join(' ')!=='5 ♭7 9 11')sc('Am7 over Dm7: '+(x?x.ns.map(nm).join(' ')+' / '+x.labs.slice(0,4).join(' '):'no line'));if(ARPOV.length!==10||ARPOV.slice(0,7).map(r=>r.id).join()!=='m7of3,maj7ofb3,hdof3,dimof3,m7of5,maj7of5,m7of5m')sc('the older rows of ARPOV changed');}
   /* C4: Improvise 16, the line that never stops */
   {S.gid='improv';const g=GBY.improv.levels[15].g[0],keys=new Set(),ALT=[0,1,3,4,6,8,10],MAJ=[0,2,4,5,7,9,11],DOR=[0,2,3,5,7,9,10];
    for(let t=0;t<60;t++){const q=g(),k=q.key.split('-')[2],w='never '+q.key+': ',chs=q.solo.chs,kp=pc(P(k));keys.add(k);if(q.key!=='imp-never-'+k||q.target.length!==64||q.solo.slot.length!==64||q.grid.some((x,j)=>x!==j/2)||chs.length!==8||q.solo.spec.guide||q.solo.spec.strong.length)sc(w+'form');
@@ -2532,6 +2532,45 @@ GAMES.forEach(x=>x.levels.forEach((lv,i)=>{if(!lv.c)return;const c=lv.c,M=c.mete
   if(gr(['IMaj7','II7','V7','IMaj7']).ok!==true)ab('C L8 a secondary dominant followed by its target passes');if(gr(['IMaj7','IVMaj7','IIm7','♭II7']).ok)ab('C L8 a substitute at the end points nowhere');
   draw(rhPhraseQ(),120,'C L8',q=>{if(q.rh.n<3)ab('C L8 fewer than three answers pass');const r=q.judge(q.rh.seq);if(r.ok||!has(r,'plain harmony'))ab('C L8 the plain harmony passes '+q.key);
     q.rh.bars.forEach(b=>{const f=Object.keys(RH_TRI).filter(c=>b.every(m=>RH_TRI[c].includes(mod(m,12))));if(f.length!==1)ab('C L8 a bar fits '+f.length+' of I, IV, V');});});}
+ /* ---- PART D: upper structures (Chord–Scale Reflex 14, three rows of ARPOV) ---- */
+ {S.gid='chordscale';const L=GBY.chordscale.levels;if(L.length!==14||L[13].n!=='Seventh chords over a chord')ab('D0 Chord–Scale Reflex 14');
+  const GA=GOALS.A.more.find(x=>x[0]==='chordscale');if(!GA||GA[1]!==3||GA[2]!==14)ab('D0 goal A appendix chordscale 3-14');
+  Object.keys(GOALS).forEach(k=>GOALS[k].stages.forEach(st=>st.steps.forEach(x=>{if(x[0]==='chordscale'&&x[2]>=14)ab('D0 level 14 required by goal '+k);})));
+  /* a note read over a root from its letter and half steps alone (a diminished 4th, C♭ over G, is the 3: the structure is spelled from its own root) */
+  const NMX={1:{0:'1'},2:{1:'♭9',2:'9',3:'♯9'},3:{3:'♭3',4:'3'},4:{4:'3',5:'11',6:'♯11'},5:{6:'♭5',7:'5',8:'♯5'},6:{8:'♭13',9:'13'},7:{9:'°7',10:'♭7',11:'7'}};
+  const rd=(r,n)=>{const no=mod(n.l-r.l,7)+1,se=mod(pc(n)-pc(r),12);return (NMX[no]||{})[se]||('?'+no+'/'+se);};
+  const readOf=(r,ovq,ns)=>{const se=ns.map(n=>mod(pc(n)-pc(r),12)),six=ovq==='maj7'&&se.includes(0)&&!se.includes(10)&&!se.includes(11);return ns.map(n=>{const x=rd(r,n);return six&&x==='13'?'6':x;}).join(' ');};
+  const REF=[['C','Em7','3 5 7 9'],['C','Am7','6 1 3 5'],['C','GMaj7','5 7 9 ♯11'],['D','FMaj7','♭3 5 ♭7 9'],['D','Am7','5 ♭7 9 11'],['G','Bm7♭5','3 5 ♭7 9'],['G','Bdim7','3 5 ♭7 ♭9'],['G','Dm7','5 ♭7 9 11'],['G','FMaj7','♭7 9 11 13'],['G','Dm7♭5','5 ♭7 ♭9 11'],['G','Fm7♭5','♭7 ♭9 3 ♭13'],['G','A♭m6','♭9 3 ♭13 ♭7']];
+  if(US7.length!==12)ab('D1 US7 has '+US7.length+' rows');
+  US7.forEach((row,i)=>{const x=us7Make(row,P(REF[i][0]));if(!x||x.sym!==REF[i][1]||x.read!==REF[i][2])ab('D1 the brief row '+i+': '+(x?x.sym+' '+x.read:'none'));
+    let n=0;US7_KEYS.forEach(k=>{const r=P(k),y=us7Make(row,r);if(!y)return;n++;const ovq=US7_OV[row[0]];
+      if(chord(r,ovq).concat(y.ns).some(z=>Math.abs(z.a)>1))ab('D1 a double accidental '+y.sym+' over '+y.ovs);
+      if(y.ns.map(z=>mod(pc(z)-pc(r),12)).join()!==us7Set(row[2],row[1]).join())ab('D1 the structure is not on its place '+y.sym+' over '+y.ovs);
+      const lr=readOf(r,ovq,y.ns);if(lr!==y.read)ab('D1 reading from the notes '+lr+' against '+y.read+' ('+y.sym+' over '+y.ovs+')');if(lr!==REF[i][2])ab('D1 the reading differs by key '+k+' '+us7Id(row)+': '+lr);});
+    if(n<7)ab('D1 '+us7Id(row)+' fits only '+n+' keys');});
+  /* the two rows with equal notes are the last two, in every key; no other pair */
+  US7_KEYS.forEach(k=>{const r=P(k),xs=US7.map(o=>us7Make(o,r));for(let i=0;i<12;i++)for(let j=i+1;j<12;j++){if(!xs[i]||!xs[j]||US7[i][0]!==US7[j][0])continue;const eq=xs[i].set.slice().sort().join()===xs[j].set.slice().sort().join();if(eq!==(i===10&&j===11))ab('D1 equal notes '+i+' '+j+' in '+k);}});
+  const rowOf=q=>US7.find(o=>us7Id(o)===q.us.id),twinOf=row=>US7.indexOf(row)===10?US7[11]:US7.indexOf(row)===11?US7[10]:null;
+  const g=L[13].g;if(g.length!==3)ab('D2 three generators');
+  const kR=draw(g[0],120,'D2 read',q=>{const row=rowOf(q),r=P(q.us.r),ovq=US7_OV[row[0]],x=us7Make(row,r);if(q.key!=='cs-us7-'+us7Id(row))ab('D2 read key '+q.key);
+      if(q.answer!==readOf(r,ovq,x.ns))ab('D2 read: the answer is not the notes read '+q.key);const sets=q.choices.map(c=>(q.us.ch[c]||[]).map(n=>mod(pc(P(n))-pc(r),12)).sort().join());
+      if(new Set(sets).size!==4||q.choices.some(c=>!q.us.ch[c]))ab('D2 read: two choices with the same notes '+q.key);q.choices.forEach(c=>{if(c.split(' ').map(x=>RH_SEMI[x]).join()!==q.us.ch[c].map(n=>mod(pc(P(n))-pc(r),12)).join())ab('D2 read: a choice is not its notes by half steps '+c);});});
+  const kF=draw(g[1],120,'D2 find',q=>{const row=rowOf(q),r=P(q.us.r),ovq=US7_OV[row[0]],want=q.prompt.split('<b>').pop().split('</b>')[0],tw=twinOf(row);
+      if(q.key!=='cs-us7f-'+us7Id(row))ab('D2 find key '+q.key);const W=want.split(' ').sort().join();
+      q.choices.forEach(c=>{const hit=readOf(r,ovq,q.us.ch[c].map(P)).split(' ').sort().join()===W;if(hit!==(c===q.answer||(q.also||[]).includes(c)))ab('D2 find: '+c+(hit?' gives the notes and is not accepted':' is accepted and does not give them')+' '+q.key);});
+      if(tw){const y=us7Make(tw,r);if(y&&!(q.also||[]).includes(y.sym))ab('D2 find: the twin row is not accepted '+q.key);}else if((q.also||[]).length)ab('D2 find: an also without a twin '+q.key);});
+  const kS=draw(g[2],120,'D2 sound',q=>{const row=rowOf(q);if(q.answer!==us7Snd(row,P(q.us.r)))ab('D2 sound answer '+q.key);if(new Set(q.choices).size!==q.choices.length)ab('D2 sound: two equal choices');
+      const want=[...new Set(US7.filter(o=>o[0]===row[0]).map(o=>us7Snd(o,P(q.us.r))))];if(want.slice().sort().join('|')!==q.choices.slice().sort().join('|'))ab('D2 sound: the choices are not the sounds of '+row[0]);});
+  [[kR,'read'],[kF,'find'],[kS,'sound']].forEach(([k,w])=>{if(k.size<10)ab('D2 '+w+' asks only '+k.size+' items');});
+  /* ARPOV: ten rows, the first seven unchanged, the three new readings from the notes in every key of the level */
+  S.gid='arp';if(ARPOV.length!==10||ARPOV.slice(0,7).map(r=>r.id).join()!=='m7of3,maj7ofb3,hdof3,dimof3,m7of5,maj7of5,m7of5m'||ARPOV.slice(7).map(r=>r.id).join()!=='hdof5,hdofb7,m6ofb9')ab('D3 ARPOV rows');
+  const AW={hdof5:'5 ♭7 ♭9 11',hdofb7:'♭7 ♭9 3 ♭13',m6ofb9:'♭9 3 ♭13 ♭7'};
+  ARPOV.slice(7).forEach(row=>{if(row.over!=='7')ab('D3 '+row.id+' over a dominant');CON_MAJ.forEach(k=>{const x=arpOvMake(row,k);if(!x){if(okDbl(chord(tr(P(k),...row.from),row.q)))ab('D3 no line '+row.id+' '+k);return;}
+    const lr=readOf(x.lr,'7',x.ns);if(lr!==AW[row.id]||x.labs.slice(0,4).join(' ')!==AW[row.id])ab('D3 '+row.id+' over '+k+'7: '+lr+' / '+x.labs.slice(0,4).join(' '));});});
+  {const a=arpOvMake(ARPOV[8],'G'),b=arpOvMake(ARPOV[9],'G');if(!a||!b||a.ns.map(pc).sort().join()!==b.ns.map(pc).sort().join()||a.ns.map(nm).join(' ')!=='F A♭ C♭ E♭')ab('D3 Fm7♭5 and A♭m6 over G7 are one set of notes');}
+  const G2=GBY.arp.levels[17].g[1],seen=new Set();for(let t=0;t<300;t++){const q=G2();seen.add(q.key.split('-')[1]);if(/hdof5|hdofb7|m6ofb9/.test(q.key)&&q.explain.indexOf('The arpeggio from the 3rd of a chord is the chord of the key')>=0)ab('D3 a new row without its sentence '+q.key);}
+  ['hdof5','hdofb7','m6ofb9'].forEach(id=>{if(!seen.has(id))ab('D3 the dominant generator never asks '+id);});
+  const G3=GBY.arp.levels[17].g[2],seen3=new Set();for(let t=0;t<400;t++)seen3.add(G3().key.split('-')[1]);if(seen3.size!==10)ab('D3 the all-rows generator asks '+seen3.size+' rows');}
 }
 /*HRB_END*/
 console.log('checked',cnt,'play-converted',conv,'bad',bad,'games',GAMES.length);

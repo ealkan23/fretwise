@@ -2479,6 +2479,59 @@ GAMES.forEach(x=>x.levels.forEach((lv,i)=>{if(!lv.c)return;const c=lv.c,M=c.mete
     if(E.ans===3){const fl=s.bars.flat();let b=fl.length-1;while(b>0&&fl[b-1]===L)b--;const v=b>0?symParse(fl[b-1]):null;if(l.q!=='maj7'||mod(pc(l.r)-w.t,12)===0||!v||v.q!=='7'||mod(pc(v.r)+5-pc(l.r),12)!==0)ab('B5 moved: a Maj7 off the tonic reached by its own dominant '+w.id+' '+i);}});
   const K1=draw(tuneFormQ(),100,'B5 form');if(K1.size!==5)ab('B5 form items');draw(tuneStartQ(),200,'B5 start');draw(tuneEndQ(),200,'B5 end');
   draw(tuneSecQ(),300,'B5 section',q=>{const w=WT.find(x=>x.id===q.hrw.id),s=w.secs[q.hrw.i];if(!s.toks.flat().every(x=>x&&TOK_ORDER.includes(x)))ab('B5 a section with a slash chord or an odd numeral is asked '+q.key);if(q.need!==s.bars.flat().length)ab('B5 one token a chord');});}
+
+ /* ---------- PHASE C: Reharmonisation ---------- */
+ S.gid='reharm';
+ {const RH=GBY.reharm,gi=GAMES.findIndex(x=>x.id==='reharm');if(!RH||RH.levels.length!==8)ab('C0 Reharmonisation has eight levels');if(gi<0||GAMES[gi-1].id!=='analysis')ab('C0 placed right after Harmony & Analysis');
+  if(RH.cat!=='theory'||RH.mic||PLAY_GAMES.includes('reharm')||FLU_GAMES.includes('reharm'))ab('C0 screen only, Alfred, no speed gate');
+  if(COURSE.reharm!==301||BADGE.reharm.join()!=='warm,core'||STYLE.reharm.join()!=='jazz'||!SHORTN.reharm||STD.reharm.acc!==.9||STD.reharm.ab||STD.reharm.flu)ab('C0 registries');
+  const LNr=LEVEL_NOTES.reharm;if(!LNr||LNr.length!==8)ab('C0 eight level notes');else [1,2,4,5,7,8].forEach(L=>{const x=LNr[L-1];if(!x.k||!x.w||!x.s||!x.t)ab('C0 level '+L+' needs a full note');});
+  const N=LESSON_NOTES.reharm;if(!N||N.length<5)ab('C0 the notes');else N.forEach((c,i)=>{const last=c.p[c.p.length-1];if(typeof last!=='string'||last.indexOf('In the games')!==0)ab('C0 chapter '+(i+1)+' ends with an In the games line');});
+  ['C','D'].forEach(k=>{if(!GOALS[k].more.some(x=>x[0]==='reharm'&&x[1]===1&&x[2]===8))ab('C0 goal '+k+' appendix');});
+  GOAL_KEYS.forEach(k=>GOALS[k].stages.forEach(st=>st.steps.forEach(x=>{if(x[0]==='reharm')ab('C0 a goal requires Reharmonisation');})));}
+ /* C1: the melody test. The rule (a scale note a half step above a chord tone is the care note, any other a tension) against the table's own lists */
+ {const rule=(tones,sc,s)=>!sc.includes(s)?'out':tones.includes(s)?'tone':tones.includes(mod(s-1,12))?'care':'tension';let exc=[];
+  CST.filter(e=>e.q&&(e.ten||e.care)).forEach(e=>{const tones=CH[e.q].map(x=>mod(IV[x][1],12)),sc=CSN[e.sc].s;
+    (e.ten||[]).forEach(t=>{const s=TEN_SEMI[t],v=rule(tones,sc,s);if(v!=='tension'){if(e.q==='7'&&(s===1||s===8))exc.push('dom');else ab('C1 '+e.f+' '+e.ctx+': the listed tension '+t+' reads '+v+' by the rule');}});
+    (e.care||[]).forEach(t=>{const s=CARE_SEMI[t],v=rule(tones,sc,s);if(v!=='care'){if(e.f==='IIm7'&&e.sc==='Dorian'&&s===9)exc.push('dor');else ab('C1 '+e.f+' '+e.ctx+': the listed care note '+t+' reads '+v+' by the rule');}});});
+  if([...new Set(exc)].sort().join()!=='dom,dor')ab('C1 the two exceptions: '+[...new Set(exc)].join());
+  const P0=(t,m)=>{const r=rhRow(t);return rhPlace(r,m-r.d);},want=(t,m,v,w)=>{if(P0(t,m)!==v)ab('C1 '+w+': '+t+' gives '+P0(t,m));};
+  ['IMaj7','VIm7','IVMaj7','IIIm7'].forEach(t=>want(t,4,'tone','E'));['V7','IIm7'].forEach(t=>want(t,4,'tension','E'));['subV7','♭IIIMaj7'].forEach(t=>want(t,4,'out','E'));
+  want('♭IIIMaj7',9,'tension','A');if(CSN.Ionian.s.includes(6)||!CSN.Lydian.s.includes(6))ab('C1 A under E♭Maj7 is decided by Lydian');
+  want('V7',0,'care','C');want('V7sus4',0,'tone','C');want('subV7',0,'out','C');['IVMaj7','IVm7','♭VII7','♭IIMaj7'].forEach(t=>want(t,5,'tone','F'));want('♭VIMaj7',5,'tension','F');
+  want('♭IIMaj7',9,'out','A');want('subV7/V',2,'tension','D');want('♭VI7',2,'tension','D');
+  Object.keys(RH_ROWS).forEach(t=>{const r=rhRow(t);if(!r.tones.every(x=>r.scs.every(s=>CSN[s].s.includes(x))))ab('C1 '+t+': its scale does not hold the chord');});
+  if(rhPlace(rhRow('V7sus4'),4)!=='care')ab('C1 V7sus4: the 3 is the care note');
+  Object.keys(RH_LAB).forEach(q=>RH_LAB[q].forEach((l,i)=>{if(RH_SEMI[l]!==i)ab('C1 label '+l+' of '+q+' is not '+i+' half steps');}));
+  RH_QS.forEach(q=>RH_ROOTS.forEach(r=>RH_ASK[q].forEach(s=>{const n=rhNote(P(r),q,s);if(mod(pc(n)-pc(P(r)),12)!==s)ab('C1 the note '+s+' above '+r);})));}
+ /* C2: every choice question has exactly one choice that fits, recomputed here */
+ {const tokOf=c=>c.split('(')[1].split(')')[0],names=['Jens','Larsen','Marbin','Harris','Martino','Leavitt'];
+  const noName=(q,w)=>{const t=[q.prompt,q.explain,q.hint].join(' ');names.forEach(n=>{if(t.indexOf(n)>=0)ab(w+' a teacher’s name in a question '+q.key);});};
+  const one=(q,ms,w)=>{const f=q.choices.filter(c=>{const r=rhRow(tokOf(c));return ms.every(m=>rhFits(r,m-r.d));});if(f.length!==1||f[0]!==q.answer)ab(w+' exactly one choice fits '+q.key+' '+f.join(' / '));};
+  draw(rhIsQ(),300,'C L1 is',q=>{noName(q,'C');const n=P(q.prompt.split('<b>')[1].split('</b>')[0]),r=P(q.prompt.split('<b>')[2].split('</b>')[0].match(/^[A-G][♭♯]?/)[0]);if(RH_SEMI[q.answer]!==mod(pc(n)-pc(r),12))ab('C L1 the label is not the interval '+q.key);});
+  draw(rhHasQ(),300,'C L1 has',q=>{noName(q,'C');const p=pc(P(q.rh.n)),f=q.choices.filter(c=>{const x=symParse(c);return rhLab(x.q,p-pc(x.r))===q.rh.lab;});if(f.length!==1||f[0]!==q.answer)ab('C L1 exactly one chord has the note there '+q.key);});
+  draw(rhFitQ(),300,'C L2 fit',q=>{noName(q,'C');const v=rhPlace(rhRow(q.rh.f),q.rh.semi);if(q.answer!==RH_FIT[Math.min(2,RH_RANK[v])])ab('C L2 the verdict '+q.key);});
+  draw(rhUnderQ(),300,'C L2 under',q=>{noName(q,'C');one(q,[q.rh.m],'C L2');});
+  draw(rhSwapQ('V'),300,'C L3 V',q=>{noName(q,'C');one(q,[q.rh.m],'C L3');});draw(rhSwapQ('II'),300,'C L3 II',q=>{noName(q,'C');one(q,[q.rh.m],'C L3');});
+  draw(rhLeadQ(),300,'C L4 lead',q=>{noName(q,'C');const k=q.rh.k,ls=rhLead(q.rh.X).map(f=>rhCh(k,f).sym),f=q.choices.filter(c=>ls.includes(c));if(f.length!==1||f[0]!==q.answer)ab('C L4 exactly one choice leads in '+q.key);
+    q.choices.filter(c=>c!==q.answer).forEach(c=>{if(rhLead(q.rh.X).some(t=>SET(rhCh(k,t).pcs)===SET(symParse(c).r?chord(symParse(c).r,symParse(c).q).map(pc):[])))ab('C L4 a foil with the notes of a lead-in '+q.key);});});
+  draw(rhBorrowQ(),300,'C L5 bor',q=>{noName(q,'C');one(q,q.rh.ms,'C L5');});draw(rhLastQ(),200,'C L5 last',q=>{noName(q,'C');one(q,[0],'C L5 last');});
+  draw(rhDelayQ(),300,'C L6',q=>{noName(q,'C');one(q,[q.rh.m],'C L6');});}
+ /* C3: the questions judged by rule */
+ {const has=(r,s)=>r.why.join(' ').indexOf(s)>=0;
+  draw(rhLeadWriteQ(),300,'C L4 written',q=>{const k=q.rh.k,X=q.rh.X,m=q.rh.m;q.rh.pass.forEach(f=>{if(!q.judge([f]).ok)ab('C L4w a listed answer fails '+f);const fn=Object.keys(RH_FN).find(x=>RH_FN[x]===rhDeg(f));if(fn&&!q.judge([fn]).ok&&!q.judge([rhDeg(f)]).ok)ab('C L4w both forms');});
+    if(!has(q.judge(['IMaj7']),'does not lead'))ab('C L4w a chord that leads nowhere passes');
+    const bad=rhLead(X).find(f=>!rhFits(rhRow(f),m-rhRow(f).d));if(bad){const r=q.judge([bad]);if(r.ok||has(r,'does not lead'))ab('C L4w a lead-in that clashes with the note '+q.key);}});
+  ['turn','cad'].forEach(kind=>draw(rhRefillQ(kind),300,'C L7 '+kind,q=>{q.rh.all.forEach(a=>{if(!q.judge(a).ok)ab('C L7 a listed answer fails '+a.join(' '));});if(q.rh.all.length<2)ab('C L7 fewer than two answers pass');
+    const a=q.answer;if(!has(q.judge(['IMaj7',a[1]]),kind==='turn'?'does not lead':'not a subdominant'))ab('C L7 a wrong job in the first bar passes '+kind);if(!has(q.judge([a[0],'IMaj7']),'neither a dominant'))ab('C L7 a wrong job in the second bar passes '+kind);
+    const clash=RH_SLOT[kind][1].find(f=>!rhFits(rhRow(f),q.rh.ms[1]-rhRow(f).d));if(clash){const r=q.judge([a[0],clash]);if(r.ok||!has(r,'Bar '))ab('C L7 a clash passes '+kind);}
+    if(kind==='cad'&&!has(q.judge(['IIm7','V7']),'original'))ab('C L7 the original cadence is not refused');}));
+  const gr=rhGrade('C',[[],[],[],[]],['IMaj7','IVMaj7','V7','IMaj7']),only=(g,s,w)=>{const r=gr(g);if(r.ok||r.why.length!==1||r.why[0].indexOf(s)<0)ab('C L8 rule '+w+' alone: '+r.why.join(' '));};
+  only(['IMaj7','VI7','IVMaj7','IMaj7'],'points to','2');only(['IMaj7','IVMaj7','V7','VIm7'],'stays IMaj7','3');only(['IMaj7','IVMaj7','V7','IMaj7'],'plain harmony','4');
+  {const g1=rhGrade('C',[[5],[],[],[]],['IMaj7','IVMaj7','V7','IMaj7']),r=g1(['IMaj7','IIm7','V7','IMaj7']);if(r.ok||r.why.length!==1||r.why[0].indexOf('Bar 1')!==0)ab('C L8 rule 1 alone: '+r.why.join(' '));}
+  if(gr(['IMaj7','II7','V7','IMaj7']).ok!==true)ab('C L8 a secondary dominant followed by its target passes');if(gr(['IMaj7','IVMaj7','IIm7','♭II7']).ok)ab('C L8 a substitute at the end points nowhere');
+  draw(rhPhraseQ(),120,'C L8',q=>{if(q.rh.n<3)ab('C L8 fewer than three answers pass');const r=q.judge(q.rh.seq);if(r.ok||!has(r,'plain harmony'))ab('C L8 the plain harmony passes '+q.key);
+    q.rh.bars.forEach(b=>{const f=Object.keys(RH_TRI).filter(c=>b.every(m=>RH_TRI[c].includes(mod(m,12))));if(f.length!==1)ab('C L8 a bar fits '+f.length+' of I, IV, V');});});}
 }
 /*HRB_END*/
 console.log('checked',cnt,'play-converted',conv,'bad',bad,'games',GAMES.length);
